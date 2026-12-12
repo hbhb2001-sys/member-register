@@ -79,6 +79,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .pmemo{font-size:12.5px;color:var(--ink);background:var(--soft);border-radius:8px;padding:5px 9px;margin-top:5px;white-space:pre-wrap;word-break:break-all}
 #regmsg.err{color:#c0392b;background:#fdecea;border:1px solid #f5c2bc;border-radius:10px;padding:10px 12px;font-weight:700}
 .bad{border-color:#e74c3c!important;box-shadow:0 0 0 3px rgba(231,76,60,.18)!important;border-radius:10px}
+.mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.mbox{display:inline-block;border:1.5px solid var(--acc);color:var(--acc);background:#fff;border-radius:6px;padding:2px 9px;font-size:13.5px;font-weight:800;letter-spacing:-.2px}
+.mbox.nm{margin-left:7px;vertical-align:2px;font-size:13px;padding:1px 8px}
+.lbl{font-size:13px;font-weight:700;color:var(--ink);min-width:28px}
+.mbox.lkb{border-color:#8a8f98;color:#4a4f57}
+.until{font-size:12.5px;color:var(--mute)}
 .rt{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;background:#e8f1fd;color:#2d5fa8;vertical-align:2px}.rt.re{background:var(--soft);color:var(--acc)}
 .ssplit{font-size:11.5px;color:var(--mute);margin-top:1px}
 .chip{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:7px 4px;font-size:13px;cursor:pointer;transition:all .12s}
@@ -618,9 +624,9 @@ function card(m){
   const xmemo=el("input",{placeholder:"결제 메모",style:"flex:1 1 120px;min-width:0;max-width:100%","aria-label":"연장 결제 메모"});
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
   const body=el("div",{},
-    el("b",{},m.name),m.reg_type?el("span",{class:"rt"+(m.reg_type==="재등록"?" re":"")},m.reg_type):"",m.phone?el("small",{}," ("+m.phone+")"):"",
-    m.gym_end?el("div",{class:"line"},"헬스 "+m.gym_end+" 까지",badge(m.gym_end)):"",
-    m.locker_end?el("div",{class:"line"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+" "+m.locker_end+" 까지",badge(m.locker_end)):"",
+    el("b",{},m.name),m.gym_end?el("span",{class:"mbox nm"},"헬스"+(m.gym_months?" "+m.gym_months+"개월":"")):"",m.reg_type?el("span",{class:"rt"+(m.reg_type==="재등록"?" re":"")},m.reg_type):"",m.phone?el("small",{}," ("+m.phone+")"):"",
+    m.gym_end?el("div",{class:"mrow"},el("span",{class:"lbl"},"헬스"),badge(m.gym_end),el("span",{class:"until"},"~ "+m.gym_end+" 까지")):"",
+    m.locker_end?el("div",{class:"mrow"},el("span",{class:"mbox lkb"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+(m.locker_months?" · "+m.locker_months+"개월":"")),badge(m.locker_end),el("span",{class:"until"},"~ "+m.locker_end+" 까지")):"",
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
     m.staff?el("small",{},"접수 "+m.staff):"",
