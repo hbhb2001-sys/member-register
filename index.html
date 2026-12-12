@@ -721,11 +721,16 @@ function card(m){
   }},"삭제");
   const gp=curPeriod(m,"gym"),lp=curPeriod(m,"locker");
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
+  // 헬스 + 락카를 한 묶음으로: 이름 옆 네모 하나, 종료일이 같으면 남은 기간도 한 줄
+  const g=gp.cur,k=lp.cur,lkName="락카"+(m.locker_no?" "+m.locker_no+"번":"");
+  const boxTxt=g&&k?(g.m&&g.m===k.m?"헬스+락카 "+g.m+"개월":"헬스"+(g.m?" "+g.m+"개월":"")+" + 락카"+(k.m?" "+k.m+"개월":""))
+    :g?"헬스"+(g.m?" "+g.m+"개월":""):k?lkName+(k.m?" "+k.m+"개월":""):"";
+  const urow=(label,p)=>el("div",{class:"mrow"},el("span",{class:"lbl"},label),badge(p.e),el("span",{class:"until"},"~ "+p.e+" 까지"));
+  const rows=g&&k&&g.e===k.e?[urow("헬스+"+lkName,g)]:[g?urow("헬스",g):"",k?urow(lkName,k):""];
   const body=el("div",{},
-    el("b",{},m.name),gp.cur?el("span",{class:"mbox nm"},"헬스"+(gp.cur.m?" "+gp.cur.m+"개월":"")):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
-    gp.cur?el("div",{class:"mrow"},el("span",{class:"lbl"},"헬스"),badge(gp.cur.e),el("span",{class:"until"},"~ "+gp.cur.e+" 까지")):"",
-    ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
-    lp.cur?el("div",{class:"mrow"},el("span",{class:"mbox lkb"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+(lp.cur.m?" · "+lp.cur.m+"개월":"")),badge(lp.cur.e),el("span",{class:"until"},"~ "+lp.cur.e+" 까지")):"",
+    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
+    ...rows,
+    ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
