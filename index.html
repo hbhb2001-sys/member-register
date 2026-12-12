@@ -825,7 +825,7 @@ function card(m){
 // ── PT: 카드에 남은 횟수 ──
 function ptRow(m){ // PT 남은 횟수 (사용 횟수는 '수정'에서 고침)
   const left=ptLeft(m);
-  return el("div",{class:"mrow ptrow"+(left<=3?" low":"")},el("span",{class:"lbl"},"PT"),el("b",{},left+"회 남음"),el("span",{class:"until"},"/ "+m.pt_total+"회 · "+(m.pt_trainer||"담당 없음")));
+  return el("div",{class:"mrow ptrow"},el("span",{class:"lbl"},"PT"),el("span",{},m.pt_total+"회 · "+(m.pt_trainer||"담당 없음")));
 }
 // ── 홀딩(일시정지): 쉬는 기간만큼 헬스(선택하면 락카도) 종료일을 뒤로 미룸 ──
 async function applyHold(m,from,d,withLk,msg,undo){
@@ -1042,7 +1042,7 @@ $("kfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;kfilter
 function ptGroups(list,box){
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
   [...by.keys()].sort().forEach(t=>{const ms=by.get(t);
-    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명 · 남은 PT 합계 "+ms.reduce((s,m)=>s+ptLeft(m),0)+"회")),...ms.map(card))});
+    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명")),...ms.map(card))});
 }
 function render(){
   const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
