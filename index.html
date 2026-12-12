@@ -5,164 +5,267 @@
 <title>JSPT 회원 관리 시스템</title>
 <link rel="icon" type="image/png" href="logo.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#ffffff;--panel:#fff;--ink:#222222;--mute:#76705f;--line:#ebe3d0;--acc:#8a6726;--on:#fff;--soft:#f5ecd6;--field:#fbf9f4;--warn:#fff2b3;--bad:#ffd2d2;--end:#e6e6e6;
+:root{--bg:#f6f4ef;--panel:#fff;--ink:#1f1d1a;--mute:#7a7466;--line:#ece6d9;--line2:#e2d9c6;--acc:#8a6726;--acc2:#c9a24f;--on:#fff;--soft:#f7f0e0;--field:#fbfaf7;--dark:#1d1a15;
+--warn:#fdf0cf;--bad:#fde4e2;--end:#eeeeec;--shadow:0 1px 2px rgba(40,30,10,.05),0 4px 14px rgba(40,30,10,.04);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
-.wrap{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px;display:grid;gap:16px}
+.wrap>*,#app>*,.view>*,.split>*{min-width:0}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
 button,input,select{font:inherit;color:inherit}
-input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
-.btn{white-space:nowrap;border:0;background:var(--acc);color:var(--on);padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer}
-.btn:disabled{opacity:.6;cursor:default}
-.btn.sm{padding:5px 10px;font-size:13px}.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500}
-.reg{display:grid;grid-template-columns:150px 1fr;gap:16px}
-@media(max-width:600px){.reg{grid-template-columns:1fr}}
-.shot{width:150px;height:190px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px;cursor:pointer;overflow:hidden;background:var(--field);padding:0}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#b3ab9b}
+input:focus,select:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px rgba(201,162,79,.18)}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+label{font-size:12.5px;color:var(--mute);display:block;margin-bottom:5px;font-weight:500}
+label .req{color:#c0392b}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid transparent;background:var(--acc);color:var(--on);padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;transition:filter .15s,background .15s}
+.btn:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2);font-weight:500}.ghost:hover{background:var(--field);filter:none}
+.btn.dark{background:var(--dark);color:#f3e6c4}
+.btn.light{background:#fff;color:var(--ink);border-color:var(--line2);font-weight:500}
+.btn.block{width:100%;padding:14px;font-size:16px;border-radius:12px;background:linear-gradient(180deg,#9c7830,#7f5f22);box-shadow:0 6px 16px rgba(138,103,38,.25)}
+.link{border:0;background:none;color:var(--mute);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.phead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-18px -18px 16px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.phead h2{font-size:16px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 4px rgba(201,162,79,.18)}
+.sub{margin:-8px 0 12px;font-size:12.5px;color:var(--mute)}
+.count{font-size:12px;font-weight:700;background:var(--soft);color:var(--acc);padding:2px 9px;border-radius:99px}
+.sec{padding:16px 0;border-bottom:1px solid var(--line)}.sec:first-of-type{padding-top:0}.sec:last-of-type{border-bottom:0}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:10px}
+.sh .n{display:inline-flex;width:20px;height:20px;border-radius:6px;background:var(--soft);color:var(--acc);font-size:12px;align-items:center;justify-content:center;margin-right:6px}
+.sh .opt{font-weight:400;color:var(--mute);font-size:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{width:100%;aspect-ratio:4/3;max-height:300px;border:1.5px dashed rgba(201,162,79,.55);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:#efe3c4;cursor:pointer;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#2b261d,var(--dark));padding:0;margin-bottom:10px}
+.shot .ci{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:var(--acc2);margin-bottom:4px}
+.shot .ci svg{width:24px;height:24px}
+.shot b{font-size:14px}.shot small{font-size:12px;color:#a99f88}
 .shot img{width:100%;height:100%;object-fit:cover}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:74px 1fr;gap:12px;background:var(--panel)}
-.card img,.ph{width:74px;height:92px;object-fit:cover;border-radius:6px;background:var(--bg)}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--field);margin-top:10px}
+.box .bh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:10px}
+.box .bh span{display:flex;align-items:center;gap:6px}.box .bh svg{color:var(--acc)}
+.box .bh em{font-style:normal;font-weight:500;font-size:12px;color:var(--acc)}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chip{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:7px 4px;font-size:13px;cursor:pointer;transition:all .12s}
+.chip:hover{border-color:var(--acc2)}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:700;box-shadow:inset 0 0 0 1px var(--acc)}
+.startrow{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);font-weight:500}.startrow input{width:auto;padding:5px 8px;font-size:13px}
+.won-wrap{position:relative}.won-wrap input{padding-right:34px;text-align:right;font-weight:700;font-size:16px}
+.won-wrap::after{content:"원";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px}
+.quick{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line2);background:#fff;border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer}.quick button:hover{border-color:var(--acc2);color:var(--acc)}
+.split{display:grid;grid-template-columns:minmax(360px,430px) 1fr;gap:16px;align-items:start}
+@media(max-width:980px){.split{grid-template-columns:1fr}}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;margin-left:auto}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--mute);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.search{position:relative;margin-bottom:14px}.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#b3ab9b}.search input{padding-left:38px;background:var(--field)}
+.emptybox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 12px;color:var(--mute);text-align:center;font-size:13.5px}
+.emptybox .ci{width:56px;height:56px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;color:#b3ab9b}.emptybox .ci svg{width:26px;height:26px}
+.emptybox b{color:var(--ink);font-size:14.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:68px 1fr;gap:14px;background:#fff;transition:box-shadow .15s,border-color .15s}
+.card:hover{box-shadow:var(--shadow);border-color:var(--line2)}
+.card img,.ph{width:68px;height:86px;object-fit:cover;border-radius:10px;background:var(--bg)}
+.ph{display:flex;align-items:center;justify-content:center;color:#c9bfa9}
 .card b{font-size:16px}.card small{color:var(--mute)}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;margin-left:4px;background:var(--soft)}
-.tag.warn{background:var(--warn)}.tag.bad{background:var(--bad)}.tag.end{background:var(--end)}
-.line{font-size:14px;margin-top:4px}
-.ext{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
-.card.edit{grid-column:1/-1;grid-template-columns:1fr}.card.edit h3{margin:0 0 4px;font-size:16px}
-.ext select{width:auto;padding:4px 6px;font-size:13px}
-.msg{font-size:14px;color:var(--mute);min-height:20px;margin-top:8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:700;margin-left:6px;background:#eaf5ee;color:#2f7d5b}
+.tag.warn{background:var(--warn);color:#9a6a00}.tag.bad{background:var(--bad);color:#b3261e}.tag.end{background:var(--end);color:#6b6b6b}
+.line{font-size:13.5px;margin-top:4px}
+.ext{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.card.edit{grid-column:1/-1;grid-template-columns:1fr;background:var(--field)}.card.edit h3{margin:0 0 4px;font-size:16px}
+.ext select{width:auto;padding:5px 8px;font-size:13px;border-radius:8px}
+.ext input.amt{width:104px;padding:5px 8px;font-size:13px;border-radius:8px}
+.msg{font-size:13.5px;color:var(--mute);min-height:20px;margin:8px 0}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.top input{max-width:240px}
-.login{max-width:380px;width:100%;margin:24px auto;display:grid;gap:12px;padding:24px}
-.login .lg{text-align:center;margin-bottom:4px}
-.login .lg img{display:block;margin:0 auto 12px;height:170px;width:auto}
-.login .lg p{margin:2px 0 0;color:var(--mute);font-size:14px}
-.hero{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 0 #f3ecdc}
-.hero .in{max-width:960px;margin:0 auto;padding:18px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px}
-.mark{height:64px;width:auto;display:block;flex:none}
-.brand h1{font-size:20px;line-height:1.2;color:var(--ink)}.brand h1 span{color:var(--acc)}.brand h1 span{font-weight:800;letter-spacing:1px}
-.brand small{display:block;font-size:11px;color:#a98a4a;letter-spacing:2px}
-.who{display:flex;align-items:center;gap:8px;font-size:13px;opacity:.95}
-.who .msg{color:var(--mute);margin:0}
-.who .btn.ghost{color:var(--acc);border-color:var(--line)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-left:4px solid var(--acc)}
-.stat .n{font-size:24px;font-weight:700;line-height:1.2}.stat .l{font-size:13px;color:var(--mute)}
-.stat{border-left-color:#c9a24f}.stat.s2{border-left-color:#e0a800}.stat.s3{border-left-color:#d64545}.stat.s4{border-left-color:#9aa5a8}
-.wrap>*,#app>*{min-width:0}
-@media(max-width:480px){.brand h1{font-size:17px}.brand small{display:none}.mark{height:48px}.who{width:100%;justify-content:space-between}.login{padding:18px}}
-.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.stat.s5{border-left-color:#8a6726}
-.view>*{min-width:0}
-@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .n{font-size:20px}}
-.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line)}
-.tabs button{border:0;background:none;padding:10px 16px;font-weight:700;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
-.tabs button[aria-selected="true"]{color:var(--acc);border-bottom-color:var(--acc)}
-.view{display:grid;gap:16px}
-.ext input.amt{width:110px;padding:4px 6px;font-size:13px}
-.paid{font-size:13px;color:var(--acc);font-weight:700;margin-top:4px}
-.plist{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
-.plist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:var(--field);border-radius:6px}
+.paid{font-size:12.5px;color:var(--acc);font-weight:700;margin-top:4px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px}
+.plist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;background:#fff;border:1px solid var(--line);border-radius:8px}
 .plist li b{margin-left:auto}
-.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
-.lk{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px;text-align:left;cursor:pointer;min-height:86px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}
-.lk .no{font-size:12px;font-weight:700;color:var(--acc)}.lk .nm{font-weight:700;font-size:15px;line-height:1.3;word-break:keep-all}
-.lk .dt{font-size:12px;color:var(--mute)}
-.lk.empty{border-style:dashed;background:var(--field)}.lk.empty .nm{color:var(--mute);font-weight:500;font-size:13px}
-.lk.soon{background:var(--warn);border-color:#e7c955}.lk.over{background:#e53935;border-color:#c62828;color:#fff}.lk.over .no,.lk.over .dt{color:#fff}
-.lk.dim{opacity:.25}
-.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
-.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools input,.tools select{width:auto}
-dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(560px,94vw);color:var(--ink)}
-dialog::backdrop{background:rgba(30,25,15,.45)}
-dialog form{padding:18px;display:grid;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+/* header */
+.hero{background:#fff;border-bottom:1px solid var(--line)}
+.hero .in{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{height:58px;width:auto;display:block;flex:none}
+.brand h1{font-size:19px;line-height:1.2;color:var(--ink);font-weight:700}.brand h1 span{color:var(--acc);font-weight:800;letter-spacing:1px}
+.brand small{display:block;font-size:10.5px;color:#a98a4a;letter-spacing:2.5px;margin-top:2px}
+.who{display:flex;align-items:center;gap:10px;font-size:13px}
+.who .msg{margin:0;display:flex;align-items:center;gap:6px}.who .msg::before{content:"";width:7px;height:7px;border-radius:50%;background:#3aa76d}
+.who .btn.ghost{padding:6px 12px}
+/* tabs */
+.tabs{display:inline-flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;justify-self:start;box-shadow:var(--shadow)}
+.tabs button{display:flex;align-items:center;gap:6px;border:0;background:none;padding:8px 16px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--soft);color:var(--acc)}
+.view{display:grid;gap:16px}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--shadow)}
+.stat .l{font-size:12.5px;color:var(--mute);font-weight:500}.stat .n{font-size:24px;font-weight:800;line-height:1.25;letter-spacing:-.3px}
+.stat .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.c1 .n{color:var(--acc)}.c1 .ic{background:var(--soft);color:var(--acc)}
+.c2 .n{color:#b7791f}.c2 .ic{background:#fdf3dc;color:#b7791f}
+.c3 .n{color:#c0392b}.c3 .ic{background:#fdeaea;color:#c0392b}
+.c4 .n{color:#6b7280}.c4 .ic{background:#f1f2f4;color:#6b7280}
+.c5 .n{color:#2f7d5b}.c5 .ic{background:#e8f5ee;color:#2f7d5b}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:12px}.stat .n{font-size:19px}.stat .ic{width:32px;height:32px}}
+/* login */
+.login{max-width:400px;width:100%;margin:28px auto;display:grid;gap:12px;padding:28px}
+.login .lg{text-align:center;margin-bottom:4px}
+.login .lg img{display:block;margin:0 auto 14px;height:170px;width:auto}
+.login .lg p{margin:2px 0 0;color:var(--mute);font-size:14px}
+/* lockers */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.lk{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;text-align:left;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;transition:box-shadow .15s,transform .15s}
+.lk:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.lk .no{font-size:11.5px;font-weight:800;color:var(--acc);letter-spacing:.3px}.lk .nm{font-weight:700;font-size:15px;line-height:1.3;word-break:keep-all}
+.lk .dt{font-size:11.5px;color:var(--mute)}
+.lk.empty{border-style:dashed;border-color:var(--line2);background:var(--field)}.lk.empty .nm{color:#b3ab9b;font-weight:500;font-size:13px}
+.lk.soon{background:var(--warn);border-color:#efd58a}.lk.over{background:#e5484d;border-color:#d13b40;color:#fff}.lk.over .no,.lk.over .dt{color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line2);background:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.tools .search{margin:0;width:200px}
+dialog{border:0;border-radius:18px;padding:0;width:min(580px,94vw);color:var(--ink);box-shadow:0 24px 60px rgba(30,20,5,.25)}
+dialog::backdrop{background:rgba(30,25,15,.45);backdrop-filter:blur(2px)}
+dialog form{padding:20px;display:grid;gap:12px}
 dialog h3{margin:0;font-size:18px}
 .foot{text-align:center;font-size:12px;color:var(--mute);padding:8px 0 20px}
 a{color:var(--acc)}
+@media(max-width:480px){.lgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.lk{min-height:80px;padding:8px}.brand h1{font-size:16px}.brand small{display:none}.mark{height:44px}.who{width:100%;justify-content:space-between}.login{padding:20px}.row2{grid-template-columns:1fr}.seg{margin-left:0}.tools,.tools .search{width:100%}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16.2 9.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.3v.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-won" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 0 1 2-2h2l1.5-2h6l1.5 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V15"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.5 0 2.9.4 4 1.2M18.5 13v6M15.5 16h6"/></symbol>
+  <symbol id="i-userx" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.5 0 2.9.4 4 1.2M16 14l5 5M21 14l-5 5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M10 12.5h4"/></symbol>
+</svg>
 <header class="hero"><div class="in">
-  <div class="brand"><img class="mark" src="logo.png" alt="JSPT 로고"><div><h1><span>JSPT</span> 회원 관리 시스템</h1><small>MEMBER MANAGEMENT</small></div></div>
+  <div class="brand"><img class="mark" src="logo.png" alt="JSPT 로고"><div><h1><span>JSPT</span> 회원 관리 시스템</h1><small>PERSONAL TRAINING STUDIO</small></div></div>
   <div class="who"><span class="msg" id="status">연결 중…</span><button class="btn sm ghost" id="logout" hidden>로그아웃</button></div>
 </div></header>
 <div class="wrap">
   <form class="panel login" id="loginbox" hidden>
-    <div class="lg"><img src="logo.png" alt="JSPT Personal Training Studio"><h2 style="margin:0">직원 로그인</h2><p>JSPT 회원 관리 시스템</p></div>
+    <div class="lg"><img src="logo.png" alt="JSPT Personal Training Studio"><h2>직원 로그인</h2><p>JSPT 회원 관리 시스템</p></div>
     <div><label for="email">이메일</label><input id="email" type="email" autocomplete="username" required></div>
     <div><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required></div>
-    <button class="btn" id="loginbtn">로그인</button>
+    <button class="btn block" id="loginbtn">로그인</button>
     <p class="msg" id="loginmsg"></p>
   </form>
 
   <div id="app" hidden style="display:grid;gap:16px">
   <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-members" aria-selected="true">회원 관리</button>
-    <button role="tab" id="tab-lockers" aria-selected="false">락카 관리</button>
+    <button role="tab" id="tab-members" aria-selected="true"><svg class="i"><use href="#i-users"/></svg>회원 관리</button>
+    <button role="tab" id="tab-lockers" aria-selected="false"><svg class="i"><use href="#i-grid"/></svg>락카 관리</button>
   </nav>
   <p class="msg" id="dbwarn" hidden style="margin:0;color:#b3261e"></p>
+
   <div class="view" id="view-members">
   <div class="stats" aria-label="회원 현황">
-    <div class="stat"><div class="n" id="st-all">0</div><div class="l">이용 중 회원</div></div>
-    <div class="stat s2"><div class="n" id="st-30">0</div><div class="l">30일 내 만료</div></div>
-    <div class="stat s3"><div class="n" id="st-7">0</div><div class="l">7일 내 만료</div></div>
-    <div class="stat s4"><div class="n" id="st-end">0</div><div class="l">만료된 회원</div></div>
-    <div class="stat s5"><div class="n" id="st-month">0원</div><div class="l">이번 달 결제 (락카 포함)</div></div>
+    <div class="stat c1"><div><div class="l">이용 중 회원</div><div class="n"><span id="st-all">0</span>명</div></div><div class="ic"><svg class="i"><use href="#i-users"/></svg></div></div>
+    <div class="stat c2"><div><div class="l">30일 내 만료</div><div class="n"><span id="st-30">0</span>명</div></div><div class="ic"><svg class="i"><use href="#i-clock"/></svg></div></div>
+    <div class="stat c3"><div><div class="l">7일 내 만료</div><div class="n"><span id="st-7">0</span>명</div></div><div class="ic"><svg class="i"><use href="#i-alert"/></svg></div></div>
+    <div class="stat c4"><div><div class="l">만료된 회원</div><div class="n"><span id="st-end">0</span>명</div></div><div class="ic"><svg class="i"><use href="#i-userx"/></svg></div></div>
+    <div class="stat c5"><div><div class="l">이번 달 결제 (락카 포함)</div><div class="n" id="st-month">0원</div></div><div class="ic"><svg class="i"><use href="#i-won"/></svg></div></div>
   </div>
+
+  <div class="split">
   <section class="panel">
-    <h2>새 회원 등록</h2>
-    <div class="reg">
-      <div><button type="button" class="shot" id="shot" aria-label="사진 촬영 또는 선택">사진 찍기<br>(눌러서 촬영)</button>
-      <input type="file" id="file" accept="image/*" capture="user" hidden></div>
-      <div class="grid">
-        <div><label for="name">이름</label><input id="name" autocomplete="off"></div>
-        <div><label for="phone">휴대폰 번호 (선택)</label><input id="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="off"></div>
-        <div><label for="cbtn">계약서 사진 (선택)</label><button type="button" class="btn ghost" id="cbtn">계약서 촬영/선택</button><input type="file" id="cfile" accept="image/*" capture="environment" hidden><span class="msg" id="cname"></span></div>
-        <div><label for="start">시작일</label><input id="start" type="date"></div>
-        <div><label for="gym">헬스 (개월)</label><select id="gym"></select></div>
-        <div><label for="locker">락카 (개월)</label><select id="locker"></select></div>
-        <div><label for="staff">접수자</label><input id="staff" autocomplete="off"></div>
-        <div><label for="amount">결제 금액 (원)</label><input id="amount" class="won" inputmode="numeric" placeholder="예: 150,000" autocomplete="off"></div>
+    <div class="phead"><span class="dot"></span><h2>신규 회원 등록</h2><button type="button" class="link" id="reset" style="margin-left:auto">초기화</button></div>
+    <div class="sec">
+      <div class="sh"><span><span class="n">1</span>회원 얼굴 사진</span></div>
+      <button type="button" class="shot" id="shot" aria-label="사진 촬영 또는 선택"></button>
+      <div class="row2">
+        <button type="button" class="btn dark" id="camBtn"><svg class="i"><use href="#i-camera"/></svg>카메라로 촬영</button>
+        <button type="button" class="btn light" id="fileBtn"><svg class="i"><use href="#i-upload"/></svg>사진 파일 선택</button>
+      </div>
+      <input type="file" id="file" accept="image/*" capture="user" hidden><input type="file" id="file2" accept="image/*" hidden>
+    </div>
+    <div class="sec">
+      <div class="sh"><span><span class="n">2</span>기본 인적사항</span></div>
+      <div class="row2">
+        <div><label for="name">회원 성함 <span class="req">*</span></label><input id="name" placeholder="예: 홍길동" autocomplete="off"></div>
+        <div><label for="phone">연락처 <span class="opt">(선택)</span></label><input id="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="off"></div>
       </div>
     </div>
+    <div class="sec">
+      <div class="sh"><span><span class="n">3</span>회원권 선택</span><label class="startrow" for="start">시작일 <input id="start" type="date"></label></div>
+      <div class="box"><div class="bh"><span><svg class="i"><use href="#i-dumbbell"/></svg>헬스 이용권</span><em id="gymPrev"></em></div><div class="chips" id="gymChips"></div></div>
+      <div class="box"><div class="bh"><span><svg class="i"><use href="#i-lock"/></svg>개인 락카</span><em id="lockerPrev"></em></div><div class="chips" id="lockerChips"></div></div>
+      <select id="gym" hidden></select><select id="locker" hidden></select>
+    </div>
+    <div class="sec">
+      <div class="sh"><span><span class="n">4</span>결제 · 접수</span></div>
+      <div class="row2">
+        <div><label for="amount">결제 금액</label><div class="won-wrap"><input id="amount" class="won" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+          <div class="quick" id="quick"><button type="button" data-add="10000">+1만</button><button type="button" data-add="50000">+5만</button><button type="button" data-add="100000">+10만</button><button type="button" data-add="0">지우기</button></div></div>
+        <div><label for="staff">접수자</label><input id="staff" placeholder="담당 직원" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sh"><span><span class="n">5</span>회원 계약서 사진 <span class="opt">(선택)</span></span><span class="opt" id="cname"></span></div>
+      <div class="row2">
+        <button type="button" class="btn light" id="cbtn"><svg class="i"><use href="#i-camera"/></svg>계약서 촬영</button>
+        <button type="button" class="btn light" id="cbtn2"><svg class="i"><use href="#i-file"/></svg>파일 첨부</button>
+      </div>
+      <input type="file" id="cfile" accept="image/*" capture="environment" hidden><input type="file" id="cfile2" accept="image/*" hidden>
+    </div>
     <p class="msg" id="regmsg"></p>
-    <button class="btn" id="save">등록하기</button>
+    <button class="btn block" id="save"><svg class="i"><use href="#i-userplus"/></svg>회원 등록하기</button>
   </section>
+
   <section class="panel">
-    <div class="top"><h2>회원 목록 (만료 임박순)</h2><input id="q" placeholder="이름 검색" aria-label="이름 검색"></div>
+    <div class="phead"><h2>등록 회원 현황판</h2><span class="count" id="mcount">0명</span>
+      <div class="seg" id="mfilter"><button type="button" data-v="all" aria-pressed="true">전체</button><button type="button" data-v="active" aria-pressed="false">이용중</button><button type="button" data-v="soon" aria-pressed="false">만료임박</button><button type="button" data-v="ended" aria-pressed="false">만료됨</button></div>
+    </div>
+    <p class="sub">만료가 가까운 순서로 보여요. 카드에서 바로 연장·수정할 수 있어요.</p>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="회원 이름, 전화번호 뒷자리로 검색" aria-label="회원 검색"></div>
     <div class="cards" id="cards"></div>
-    <p class="msg" id="empty"></p>
+    <div class="emptybox" id="empty" hidden><div class="ci"><svg class="i"><use href="#i-userx"/></svg></div><b id="emptyt">등록된 회원이 없습니다.</b><span id="emptys">왼쪽에서 신규 회원을 등록해 주세요.</span></div>
   </section>
+  </div>
   </div>
 
   <div class="view" id="view-lockers" hidden>
   <div class="stats" aria-label="락카 현황">
-    <div class="stat"><div class="n" id="lk-used">0</div><div class="l">사용 중</div></div>
-    <div class="stat s4"><div class="n" id="lk-free">0</div><div class="l">빈 칸</div></div>
-    <div class="stat s2"><div class="n" id="lk-soon">0</div><div class="l">7일 내 만료</div></div>
-    <div class="stat s3"><div class="n" id="lk-over">0</div><div class="l">만료 (정리 필요)</div></div>
-    <div class="stat s5"><div class="n" id="lk-month">0원</div><div class="l">이번 달 락카 결제</div></div>
+    <div class="stat c1"><div><div class="l">사용 중</div><div class="n"><span id="lk-used">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div></div>
+    <div class="stat c4"><div><div class="l">빈 칸</div><div class="n"><span id="lk-free">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-box"/></svg></div></div>
+    <div class="stat c2"><div><div class="l">7일 내 만료</div><div class="n"><span id="lk-soon">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-clock"/></svg></div></div>
+    <div class="stat c3"><div><div class="l">만료 (정리 필요)</div><div class="n"><span id="lk-over">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-alert"/></svg></div></div>
+    <div class="stat c5"><div><div class="l">이번 달 락카 결제</div><div class="n" id="lk-month">0원</div></div><div class="ic"><svg class="i"><use href="#i-won"/></svg></div></div>
   </div>
   <section class="panel">
-    <div class="top" style="margin-bottom:12px"><h2 style="margin:0">락카 장부</h2>
+    <div class="phead"><span class="dot"></span><h2>락카 장부</h2>
+      <div class="seg" id="lseg" style="margin-left:12px"><button type="button" data-v="all" aria-pressed="true">전체</button><button type="button" data-v="used" aria-pressed="false">사용 중</button><button type="button" data-v="free" aria-pressed="false">빈 칸</button><button type="button" data-v="soon" aria-pressed="false">7일 내</button><button type="button" data-v="over" aria-pressed="false">만료</button></div>
       <div class="tools">
-        <input id="lq" placeholder="이름·번호 검색" aria-label="락카 검색">
-        <select id="lf" aria-label="보기"><option value="all">전체</option><option value="used">사용 중</option><option value="free">빈 칸</option><option value="soon">7일 내 만료</option><option value="over">만료</option></select>
-        <button class="btn sm ghost" id="lkadd" type="button">칸 추가</button>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="lq" placeholder="이름·번호 검색" aria-label="락카 검색"></div>
+        <button class="btn sm ghost" id="lkadd" type="button">+ 칸 추가</button>
       </div>
     </div>
-    <div class="legend" style="margin-bottom:10px"><span><i style="background:var(--field);border-style:dashed"></i>빈 칸</span><span><i></i>사용 중</span><span><i style="background:var(--warn)"></i>7일 내 만료</span><span><i style="background:#e53935"></i>만료</span></div>
+    <select id="lf" hidden><option value="all">전체</option><option value="used">사용 중</option><option value="free">빈 칸</option><option value="soon">7일 내 만료</option><option value="over">만료</option></select>
+    <div class="legend"><span><i style="background:var(--field);border-style:dashed"></i>빈 칸</span><span><i></i>사용 중</span><span><i style="background:var(--warn);border-color:#efd58a"></i>7일 내 만료</span><span><i style="background:#e5484d;border-color:#d13b40"></i>만료</span><span style="margin-left:auto">칸을 누르면 배정·연장·비우기를 할 수 있어요</span></div>
     <div class="lgrid" id="lgrid"></div>
   </section>
   </div>
@@ -179,7 +282,7 @@ a{color:var(--acc)}
       <div><label for="lk-staff">접수자</label><input id="lk-staff" autocomplete="off"></div>
       <div><label for="lk-amount">금액 (원)</label><input id="lk-amount" class="won" inputmode="numeric" placeholder="예: 15,000" autocomplete="off"></div>
     </div>
-    <div id="lk-extbox" class="ext" style="margin:0;padding:10px;background:var(--field);border-radius:8px">
+    <div id="lk-extbox" class="box ext" style="margin:0">
       <b style="font-size:14px">연장</b><select id="lk-extm" aria-label="연장 개월"></select><input id="lk-exta" class="amt won" inputmode="numeric" placeholder="금액(원)" aria-label="연장 금액"><button class="btn sm" type="button" id="lk-ext">연장하기</button>
     </div>
     <p class="msg" id="lkmsg" style="margin:0"></p>
@@ -189,7 +292,7 @@ a{color:var(--acc)}
       <button class="btn ghost" value="close" style="margin-left:auto">닫기</button>
     </div>
   </form></dialog>
-  <p class="foot">© JSPT · 회원·락카 관리 시스템</p>
+  <p class="foot">© JSPT Personal Training Studio · 회원·락카 관리 시스템</p>
 </div>
 <script>
 // ── Supabase 연결 정보 (공개 키는 브라우저에 노출되어도 되는 키입니다. secret 키는 절대 넣지 마세요) ──
@@ -283,19 +386,43 @@ async function load(){
   if(!editing)render();
 }
 
-$("shot").onclick=()=>$("file").click();
-$("file").onchange=async e=>{
+// ── 등록 폼 꾸밈 요소 ──
+const icon=(id,cls="i")=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class",cls);const u=document.createElementNS("http://www.w3.org/2000/svg","use");u.setAttribute("href","#i-"+id);s.append(u);return s};
+function shotEmpty(){$("shot").replaceChildren(el("span",{class:"ci"},icon("camera")),el("b",{},"카메라로 촬영하거나"),el("small",{},"사진 파일을 선택하세요"))}
+shotEmpty();
+function chips(selId,boxId,prevId){
+  const s=$(selId),box=$(boxId);
+  const sync=()=>{[...box.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===s.value)));
+    const n=+s.value,st=$("start").value;$(prevId).textContent=n&&st?"만료일 "+addMonths(st,n):"이용 안 함"};
+  [...s.options].forEach(o=>box.append(el("button",{type:"button",class:"chip","data-v":o.value,onclick:()=>{s.value=o.value;sync()}},o.value==="0"?(selId==="gym"?"미등록":"없음"):o.textContent)));
+  s.addEventListener("change",sync);$("start").addEventListener("change",sync);sync();return sync;
+}
+const syncGym=chips("gym","gymChips","gymPrev"),syncLocker=chips("locker","lockerChips","lockerPrev");
+async function takePhoto(e){
   const f=e.target.files[0];if(!f)return;
   try{photo=await shrink(f,520,.82);$("shot").replaceChildren(el("img",{src:URL.createObjectURL(photo),alt:"촬영한 사진"}))}
   catch(err){$("regmsg").textContent="사진을 읽지 못했어요. 다시 찍어 주세요."}
-};
-$("phone").oninput=e=>{e.target.value=fmtPhone(e.target.value)};
-$("cbtn").onclick=()=>$("cfile").click();
-$("cfile").onchange=async e=>{
+}
+async function takeContract(e){
   const f=e.target.files[0];if(!f)return;
-  try{contract=await shrink(f,1600,.85);$("cname").textContent=" 계약서 사진 선택됨"}
+  try{contract=await shrink(f,1600,.85);$("cname").textContent="✓ 계약서 선택됨"}
   catch(err){$("regmsg").textContent="계약서 사진을 읽지 못했어요. 다시 찍어 주세요."}
-};
+}
+$("shot").onclick=$("camBtn").onclick=()=>$("file").click();$("fileBtn").onclick=()=>$("file2").click();
+$("file").onchange=$("file2").onchange=takePhoto;
+$("cbtn").onclick=()=>$("cfile").click();$("cbtn2").onclick=()=>$("cfile2").click();
+$("cfile").onchange=$("cfile2").onchange=takeContract;
+$("phone").oninput=e=>{e.target.value=fmtPhone(e.target.value)};
+$("quick").onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=+b.dataset.add;const v=a?won($("amount").value)+a:0;$("amount").value=v?v.toLocaleString("ko-KR"):""};
+function resetForm(keepMsg){
+  $("name").value="";$("phone").value="";$("amount").value="";photo=null;contract=null;
+  ["file","file2","cfile","cfile2"].forEach(i=>$(i).value="");$("cname").textContent="";shotEmpty();
+  $("start").value=today();$("gym").value="3";$("locker").value="0";syncGym();syncLocker();if(!keepMsg)$("regmsg").textContent="";
+}
+$("reset").onclick=()=>resetForm();
+let mfilter="all";
+$("mfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;mfilter=b.dataset.v;[...$("mfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()};
+$("lseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("lf").value=b.dataset.v;[...$("lseg").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderLockers()};
 $("save").onclick=async()=>{
   const m=$("regmsg"),name=$("name").value.trim();
   if(!name){m.textContent="이름을 입력해 주세요.";return}
@@ -318,7 +445,7 @@ $("save").onclick=async()=>{
       if(pe)pmsg=" (결제 금액은 저장하지 못했어요: "+pe.message+")"}
     try{localStorage.setItem("staff",rec.staff||"")}catch(e){}
     m.textContent=name+" 님 등록 완료"+(amt&&!pmsg?" · "+fmtWon(amt)+" 결제":"")+pmsg;
-    $("name").value="";$("phone").value="";$("amount").value="";photo=null;contract=null;$("file").value="";$("cfile").value="";$("cname").textContent="";$("shot").replaceChildren("사진 찍기",el("br"),"(눌러서 촬영)");
+    resetForm(true);
     load();
   }catch(err){await removeFiles([pid,cid]).catch(()=>{});m.textContent="저장하지 못했어요: "+errText(err)}
   $("save").disabled=false;
@@ -359,7 +486,7 @@ function card(m){
     m.staff?el("small",{},"접수 "+m.staff):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
     el("div",{class:"ext"},ty,sel,amt,el("button",{class:"btn sm",onclick:()=>extend(m,ty.value,+sel.value,won(amt.value))},"연장"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
-  return el("div",{class:"card"},m.photo&&urls[m.photo]?el("img",{src:urls[m.photo],alt:m.name+" 사진"}):el("div",{class:"ph"}),body);
+  return el("div",{class:"card"},m.photo&&urls[m.photo]?el("img",{src:urls[m.photo],alt:m.name+" 사진"}):el("div",{class:"ph"},icon("users")),body);
 }
 function editCard(m){
   let np=null,nc=null;
@@ -413,14 +540,20 @@ function editCard(m){
 function render(){
   const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
   const key=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return up.length?Math.min(...up):1e6-Math.max(...ends,-1e5)};
-  const list=members.filter(m=>!q||m.name.includes(q)).sort((a,b)=>key(a)-key(b));
+  const qd=q.replace(/\D/g,"");
+  const mstate=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?"none":!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
+  const list=members.filter(m=>(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
+    &&(mfilter==="all"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
+  $("mcount").textContent=members.length+"명";
   list.forEach(m=>box.append(card(m)));
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
     const up=ends.filter(d=>d>=0);if(!up.length){ended++;return}all++;const n=Math.min(...up);if(n<=30)d30++;if(n<=7)d7++});
   $("st-all").textContent=all;$("st-30").textContent=d30;$("st-7").textContent=d7;$("st-end").textContent=ended;
   $("st-month").textContent=fmtWon(payments.filter(p=>p.paid_on.startsWith(thisMonth())).reduce((s,p)=>s+p.amount,0));
-  $("empty").textContent=list.length?"":members.length?"검색 결과가 없어요.":"아직 등록된 회원이 없어요. 위에서 첫 회원을 등록해 보세요.";
+  $("empty").hidden=!!list.length;
+  $("emptyt").textContent=members.length?"조건에 맞는 회원이 없어요.":"등록된 회원이 없습니다.";
+  $("emptys").textContent=members.length?"검색어나 보기 조건을 바꿔 보세요.":"왼쪽에서 신규 회원을 등록해 주세요.";
 }
 $("q").oninput=render;
 
