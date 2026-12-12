@@ -38,7 +38,7 @@ input::placeholder{color:#b3ab9b}
 .astats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.astats .atst{min-width:0;padding:8px 10px}.astats .atst b{font-size:17px}
 .alab{margin:6px 0 -4px;font-size:12.5px;color:var(--mute);font-weight:700}
 .acal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.acal .ach{font-size:11px;color:var(--mute);text-align:center}
-.acd{height:30px;border-radius:7px;background:#f3f0e8;font-size:11.5px;color:#a39b8b;display:flex;align-items:center;justify-content:center}.acd.on{background:var(--acc2);color:#fff;font-weight:700}.acd.td{outline:2px solid var(--acc);outline-offset:-2px}
+.acd{height:30px;border-radius:7px;background:#f3f0e8;font-size:11.5px;color:#a39b8b;display:flex;align-items:center;justify-content:center}.acd.on{background:var(--acc2);color:#fff;font-weight:700}.acd.td{outline:2px solid var(--acc);outline-offset:-2px}.acd.blank{background:none}.acd.fut{opacity:.45}
 .alist{display:flex;flex-wrap:wrap;gap:6px}.alist span{font-size:12.5px;background:#f7f4ec;border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
 @media(max-width:480px){.astats{grid-template-columns:repeat(2,1fr)}}
 .pdlg img{width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#111;display:block}
@@ -909,11 +909,12 @@ function openAtt(m){
   const days=new Set(mine.map(a=>a.day)),mon=thisMonth();
   const st=(t,v)=>el("div",{class:"atst"},el("small",{},t),el("b",{},v));
   b.append(el("div",{class:"astats"},st("주 평균",s?s.avg+"회":"-"),st("이번 등록 기간",s?s.n+"회":"-"),st("이번 달",mine.filter(a=>a.day.startsWith(mon)).length+"회"),st("마지막 출석",mine.length?ago(mine[0].day):"없음")));
-  // 최근 8주 달력 (월~일)
-  const t=parse(today()),start=new Date(t);start.setDate(t.getDate()-((t.getDay()+6)%7)-7*7);
+  // 이번 달 달력 (월~일)
+  const t=parse(today()),first=new Date(t.getFullYear(),t.getMonth(),1),lastD=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
   const grid=el("div",{class:"acal"},...["월","화","수","목","금","토","일"].map(x=>el("span",{class:"ach"},x)));
-  for(let d=new Date(start);d<=t;d.setDate(d.getDate()+1)){const k=iso(d);grid.append(el("span",{class:"acd"+(days.has(k)?" on":"")+(k===today()?" td":""),title:k},String(d.getDate())))}
-  b.append(el("p",{class:"alab"},"최근 8주 (색칠된 날 = 출석)"),grid);
+  for(let i=0;i<(first.getDay()+6)%7;i++)grid.append(el("span",{class:"acd blank"}));
+  for(let n=1;n<=lastD;n++){const k=iso(new Date(t.getFullYear(),t.getMonth(),n));grid.append(el("span",{class:"acd"+(days.has(k)?" on":"")+(k===today()?" td":"")+(k>today()?" fut":""),title:k},String(n)))}
+  b.append(el("p",{class:"alab"},(t.getMonth()+1)+"월 출석 (색칠된 날 = 출석)"),grid);
   if(mine.length){
     const hm=a=>a.checked_at?(d=>pad(d.getHours())+":"+pad(d.getMinutes()))(new Date(a.checked_at)):"";
     b.append(el("p",{class:"alab"},"최근 출석"),el("div",{class:"alist"},...mine.slice(0,10).map(a=>el("span",{},shortDate(a.day)+" "+hm(a)))));
