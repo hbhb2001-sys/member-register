@@ -33,7 +33,7 @@ input::placeholder{color:#b3ab9b}
 .card .zoom{cursor:zoom-in;padding:0;border:0;background:none;border-radius:10px;display:block;align-self:start;line-height:0}
 .card .zoom img{transition:transform .15s}.card .zoom:hover img{transform:scale(1.04)}
 .pdlg{width:min(560px,94vw)}.pdlg form{padding:14px;gap:10px}
-.mname{cursor:pointer;text-decoration:underline dotted #c9a24f;text-underline-offset:4px}.mname:hover{color:var(--acc)}
+.attb{padding-left:4px!important;padding-right:4px!important}.atavg .attb{height:28px;font-size:12px;margin-left:auto;padding:0 10px!important}
 .adlg{width:min(460px,94vw)}.ahead{display:flex;justify-content:space-between;align-items:center}
 .astats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.astats .atst{min-width:0;padding:8px 10px}.astats .atst b{font-size:17px}
 .alab{margin:6px 0 -4px;font-size:12.5px;color:var(--mute);font-weight:700}
@@ -182,7 +182,7 @@ body.lock{overflow:hidden}
 .tag.warn{background:var(--warn);color:#9a6a00}.tag.bad{background:var(--bad);color:#b3261e}.tag.end{background:var(--end);color:#6b6b6b}
 .line{font-size:13.5px;margin-top:4px}
 .ext{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
-.card>.ext{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:2px;padding-top:10px;border-top:1px dashed var(--line)}
+.card>.ext{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:2px;padding-top:10px;border-top:1px dashed var(--line)}
 .card>.ext>*{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;font-size:13px}
 .card>.ext>select{padding:7px 4px 7px 8px}
 .card>.ext>select:nth-of-type(3){order:1}.card>.ext>.amt{order:2}.card>.ext>input:not(.amt){order:3;grid-column:span 2}.card>.ext>button{order:4}
@@ -769,7 +769,7 @@ function card(m){
   const two=g&&k&&g.e!==k.e;
   const rows=two?[urow("헬스",g),urow(lkName,k)]:[urow("",g||k)].filter(()=>g||k);
   const body=el("div",{},
-    el("b",{class:"mname",role:"button",tabindex:"0",title:"출석률 보기",onclick:()=>openAtt(m),onkeydown:e=>{if(e.key==="Enter")openAtt(m)}},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
+    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
     ...rows,
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
@@ -777,7 +777,7 @@ function card(m){
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
-    el("div",{class:"ext"},el("button",{class:"btn sm",onclick:()=>openReg(m)},"재등록"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
+    el("div",{class:"ext"},el("button",{class:"btn sm",onclick:()=>openReg(m)},"재등록"),el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
   const pic=m.photo&&urls[m.photo]
     ?el("button",{type:"button",class:"zoom","aria-label":m.name+" 사진 크게 보기",onclick:()=>{$("pimg").src=urls[m.photo];$("pimg").alt=m.name+" 사진";$("pname").textContent=m.name+(m.phone?" ("+m.phone+")":"");$("photodlg").showModal()}},el("img",{src:urls[m.photo],alt:m.name+" 사진"}))
     :el("div",{class:"ph"},icon("users"));
@@ -937,9 +937,9 @@ function renderAtt(box){
     const s=attStats(m),digits=(m.phone||"").replace(/\D/g,""),left=m.gym_end?daysLeft(m.gym_end):null;
     box.append(el("div",{class:"atrow"},
       el("span",{class:"attime"},el("small",{},(i+1)+""),hm(a.checked_at)),
-      el("span",{class:"tnm mname",role:"button",tabindex:"0",onclick:()=>openAtt(m)},m.name),
+      el("span",{class:"tnm"},m.name),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
-      el("span",{class:"atavg"},s?el("b",{},s.avg+"회"):"-",s?el("small",{},"총 "+s.n):""),
+      el("span",{class:"atavg"},s?el("b",{},s.avg+"회"):"-",s?el("small",{},"총 "+s.n):"",el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률")),
       el("span",{class:left!=null&&left<=7?"atwarn":""},left==null?"-":left<0?"만료":left+"일")));
   });
   if(!rows.length)box.append(el("p",{class:"msg",style:"padding:14px 8px"},q?"검색에 맞는 오늘 출석이 없어요.":"오늘은 아직 출석한 회원이 없어요."));
