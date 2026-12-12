@@ -94,12 +94,15 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .atst{background:#f7f4ec;border-radius:12px;padding:9px 14px;min-width:120px}.atst small{display:block;font-size:12px;color:var(--mute)}.atst b{font-size:20px}
 .atst.cold{background:#fdecea}.atst.cold b{color:#c0392b}
 .atstats>a{margin-left:auto}
-.atrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.4fr) 90px 72px;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.atrow{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) 80px;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
 .atrow.tmh{font-size:12px;color:var(--mute);font-weight:700;padding:6px 8px;border-bottom:2px solid var(--line)}
 .atrow.cold{background:#fdf1ef}.atrow.cold .atlast{color:#c0392b;font-weight:700}
+.attime{font-weight:700;font-variant-numeric:tabular-nums}.attime small{display:inline-block;min-width:22px;color:var(--mute);font-weight:500;font-size:12px}
+.atwarn{color:#c0392b;font-weight:700}
+button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}button.stat:hover{border-color:var(--acc2)}
 .atavg{display:flex;align-items:center;gap:6px;min-width:0}.atavg i{display:block;height:7px;border-radius:4px;background:var(--acc2);flex:0 0 auto;max-width:60px;min-width:3px}.atavg b{font-size:14px}.atavg small{font-size:11.5px;color:var(--mute)}
 .atrow.cold .atavg i{background:#e5484d}
-@media(max-width:600px){.atrow{grid-template-columns:minmax(64px,1fr) 0 minmax(0,1.3fr) 64px 44px;font-size:14px}.atrow>:nth-child(2){display:none}.atavg small{display:none}.atst{min-width:0;flex:1}.atstats>a{margin-left:0}}
+@media(max-width:600px){.atrow{grid-template-columns:64px minmax(0,1fr) 0 64px 52px;font-size:14px}.atrow>:nth-child(3){display:none}.atavg small{display:none}.atst{min-width:0;flex:1}.atstats>a{margin-left:0}}
 .tmbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 4px 12px;font-size:14px}
 .tmbar .tmn{color:#c0392b;font-size:16px}
 .tmact{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -287,6 +290,7 @@ a{color:var(--acc)}
 
   <div class="view" id="view-members">
   <div class="stats" aria-label="회원 현황">
+    <button type="button" class="stat c1 sttoday" id="st-todaybox" title="오늘 출석 목록 보기"><div><div class="l">오늘 이용 고객</div><div class="n"><span id="st-today">0</span>명</div><div class="ssplit" id="st-todaylast"></div></div><div class="ic"><svg class="i"><use href="#i-dumbbell"/></svg></div></button>
     <div class="stat c1"><div><div class="l">이용 중 회원</div><div class="n"><span id="st-all">0</span>명</div><div class="ssplit" id="st-new"></div></div><div class="ic"><svg class="i"><use href="#i-users"/></svg></div></div>
     <div class="stat c2"><div><div class="l">30일 내 만료</div><div class="n"><span id="st-30">0</span>명</div></div><div class="ic"><svg class="i"><use href="#i-clock"/></svg></div></div>
     <div class="stat c3"><div><div class="l">7일 내 만료</div><div class="n"><span id="st-7">0</span>명</div></div><div class="ic"><svg class="i"><use href="#i-alert"/></svg></div></div>
@@ -514,7 +518,7 @@ showTab(location.hash==="#lockers"?"lockers":"members");
 // ── 데이터 ──
 async function load(){
   const since=iso(new Date(Date.now()-400*864e5));
-  const [mr,pr,lr,ar]=await Promise.all([sb.from("members").select("*"),sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*"),sb.from("attendance").select("member_id,day").gte("day",since)]);
+  const [mr,pr,lr,ar]=await Promise.all([sb.from("members").select("*"),sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*"),sb.from("attendance").select("member_id,day,checked_at").gte("day",since)]);
   att=ar.error?null:(ar.data||[]);attErr=ar.error?ar.error.message:"";
   if(mr.error){$("status").textContent="목록을 불러오지 못했어요: "+mr.error.message;return}
   const w=$("dbwarn");
@@ -617,6 +621,7 @@ function setRenew(m){
 $("reset").onclick=()=>resetForm();
 let mfilter="all";
 $("mfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;mfilter=b.dataset.v;[...$("mfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()};
+$("st-todaybox").onclick=()=>{document.querySelector('#mfilter [data-v=att]').click();$("cards").scrollIntoView({behavior:"smooth",block:"start"})};
 $("lseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("lf").value=b.dataset.v;[...$("lseg").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderLockers()};
 // ── 신규 등록 창 (오른쪽에서 열림) ──
 function openReg(m){const p=$("regpanel");clearBad();
@@ -887,30 +892,26 @@ function attStats(m){
 }
 function renderAtt(box){
   box.classList.add("tm");
-  const open=el("a",{class:"btn sm ghost",href:"checkin/",target:"_blank",rel:"noopener"},"출석 화면 열기 ↗");
   if(!att){box.append(el("div",{class:"tmbar"},el("span",{},/permission denied/i.test(attErr)?"출석 기록을 읽을 권한이 없어요. Supabase에서 supabase-update-8.sql을 실행해 주세요."
-    :/attendance/i.test(attErr)||!attErr?"출석 기록 칸이 아직 없어요. Supabase에서 supabase-update-7.sql을 실행해 주세요.":"출석 기록을 불러오지 못했어요: "+attErr),open));return 1}
+    :/attendance/i.test(attErr)||!attErr?"출석 기록 칸이 아직 없어요. Supabase에서 supabase-update-7.sql을 실행해 주세요.":"출석 기록을 불러오지 못했어요: "+attErr)));return 1}
+  // 오늘 출석한 회원만, 온 시간 순서대로
   const q=$("q").value.trim(),qd=q.replace(/\D/g,"");
-  const rows0=members.filter(m=>m.gym_end&&daysLeft(m.gym_end)>=0&&curPeriod(m,"gym").cur).map(m=>({m,s:attStats(m)}));
-  const todayN=new Set(att.filter(a=>a.day===today()).map(a=>a.member_id)).size;
-  const avgAll=rows0.length?Math.round(rows0.reduce((x,r)=>x+r.s.avg,0)/rows0.length*10)/10:0;
-  const coldN=rows0.filter(r=>r.s.cold).length;
-  const list=rows0.filter(({m})=>!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
-    .sort((a,b)=>(b.s.cold-a.s.cold)||(a.s.avg-b.s.avg)||a.m.name.localeCompare(b.m.name));
-  const max=Math.max(3,...rows0.map(r=>r.s.avg));
-  const stat=(t,v,c)=>el("div",{class:"atst"+(c?" "+c:"")},el("small",{},t),el("b",{},v));
-  box.append(el("div",{class:"atstats"},stat("오늘 출석",todayN+"명"),stat("전체 주 평균",avgAll+"회"),stat("2주 넘게 안 옴",coldN+"명",coldN?"cold":""),open));
-  box.append(el("div",{class:"atrow tmh"},el("span",{},"성함"),el("span",{},"번호"),el("span",{},"주 평균"),el("span",{},"마지막 출석"),el("span",{},"남은 기간")));
-  list.forEach(({m,s})=>{
-    const digits=(m.phone||"").replace(/\D/g,"");
-    box.append(el("div",{class:"atrow"+(s.cold?" cold":"")},
+  const byId=new Map(members.map(m=>[m.id,m]));
+  const rows=att.filter(a=>a.day===today()&&byId.has(a.member_id)).map(a=>({a,m:byId.get(a.member_id)}))
+    .filter(({m})=>!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
+    .sort((x,y)=>(x.a.checked_at||"").localeCompare(y.a.checked_at||""));
+  const hm=t=>{if(!t)return"-";const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+  box.append(el("div",{class:"atrow tmh"},el("span",{},"시간"),el("span",{},"성함"),el("span",{},"번호"),el("span",{},"주 평균"),el("span",{},"남은 기간")));
+  rows.forEach(({a,m},i)=>{
+    const s=attStats(m),digits=(m.phone||"").replace(/\D/g,""),left=m.gym_end?daysLeft(m.gym_end):null;
+    box.append(el("div",{class:"atrow"},
+      el("span",{class:"attime"},el("small",{},(i+1)+""),hm(a.checked_at)),
       el("span",{class:"tnm"},m.name),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
-      el("span",{class:"atavg"},el("i",{style:"width:"+Math.round(Math.min(1,s.avg/max)*60)+"px"}),el("b",{},s.avg+"회"),el("small",{},"총 "+s.n)),
-      el("span",{class:"atlast"},s.last?ago(s.last):"기록 없음"),
-      el("span",{},daysLeft(m.gym_end)+"일")));
+      el("span",{class:"atavg"},s?el("b",{},s.avg+"회"):"-",s?el("small",{},"총 "+s.n):""),
+      el("span",{class:left!=null&&left<=7?"atwarn":""},left==null?"-":left<0?"만료":left+"일")));
   });
-  if(!list.length)box.append(el("p",{class:"msg"},"이용 중인 회원이 없어요."));
+  if(!rows.length)box.append(el("p",{class:"msg",style:"padding:14px 8px"},q?"검색에 맞는 오늘 출석이 없어요.":"오늘은 아직 출석한 회원이 없어요."));
   return 1;
 }
 function render(){
@@ -922,11 +923,13 @@ function render(){
     &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
-  $("msub").textContent=mfilter==="att"?"이용 중인 회원의 이번 등록 기간 주 평균 출석이에요. 안 나오는 회원이 위에 오고, 2주 넘게 안 온 회원은 빨간 줄이에요.":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
+  $("msub").textContent=mfilter==="att"?"오늘 출석한 회원이 온 순서대로 보여요. 주 평균은 이번 등록 기간 기준이에요. 입구 출석 화면: 사이트 주소 뒤에 /checkin":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
   const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
     const up=ends.filter(d=>d>=0);if(!up.length){ended++;return}all++;const n=Math.min(...up);if(n<=30)d30++;if(n<=7)d7++});
+  {const td=att?att.filter(a=>a.day===today()):[];$("st-today").textContent=att?new Set(td.map(a=>a.member_id)).size:"-";
+   const lt=td.map(a=>a.checked_at||"").sort().pop();$("st-todaylast").textContent=!att?"출석 기능 준비 중":lt?"마지막 "+pad(new Date(lt).getHours())+":"+pad(new Date(lt).getMinutes())+" 출석":"아직 출석 없음"}
   $("st-all").textContent=all;$("st-30").textContent=d30;$("st-7").textContent=d7;$("st-end").textContent=ended;
   const tm=members.filter(m=>(m.created||"").startsWith(thisMonth()));
   $("st-new").textContent="이번 달 신규 "+tm.filter(m=>m.reg_type==="신규").length+" · 재등록 "+tm.filter(m=>m.reg_type==="재등록").length;
