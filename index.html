@@ -445,6 +445,7 @@ const addMonths=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth
 const daysLeft=s=>Math.round((parse(s)-parse(iso(new Date())))/864e5);
 const fmtPhone=v=>{const d=v.replace(/\D/g,"").slice(0,11);return d.length>7?d.slice(0,3)+"-"+d.slice(3,d.length-4)+"-"+d.slice(-4):d.length>3?d.slice(0,3)+"-"+d.slice(3):d};
 const errText=e=>(e&&e.message)||"다시 시도해 주세요.";
+let attErr=""; // 출석 기록을 못 읽은 이유
 let att=null; // 출석 기록 [{member_id,day}] (supabase-update-7.sql 실행 전이면 null)
 let members=[],payments=[],lockers=[],urls={},photo=null,contract=null,editing=null,channel=null;
 const LOCKER_COUNT=49; // 기본 락카 칸 수 (칸 추가로 늘릴 수 있음)
@@ -514,7 +515,7 @@ showTab(location.hash==="#lockers"?"lockers":"members");
 async function load(){
   const since=iso(new Date(Date.now()-400*864e5));
   const [mr,pr,lr,ar]=await Promise.all([sb.from("members").select("*"),sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*"),sb.from("attendance").select("member_id,day").gte("day",since)]);
-  att=ar.error?null:(ar.data||[]);
+  att=ar.error?null:(ar.data||[]);attErr=ar.error?ar.error.message:"";
   if(mr.error){$("status").textContent="목록을 불러오지 못했어요: "+mr.error.message;return}
   const w=$("dbwarn");
   if(pr.error||lr.error){w.hidden=false;w.textContent="결제·락카 저장소가 아직 없어요. Supabase SQL Editor에서 supabase-update-2.sql을 실행해 주세요."}else w.hidden=true;
@@ -887,7 +888,8 @@ function attStats(m){
 function renderAtt(box){
   box.classList.add("tm");
   const open=el("a",{class:"btn sm ghost",href:"checkin/",target:"_blank",rel:"noopener"},"출석 화면 열기 ↗");
-  if(!att){box.append(el("div",{class:"tmbar"},el("span",{},"출석 기록 칸이 아직 없어요. Supabase에서 supabase-update-7.sql을 실행해 주세요."),open));return 1}
+  if(!att){box.append(el("div",{class:"tmbar"},el("span",{},/permission denied/i.test(attErr)?"출석 기록을 읽을 권한이 없어요. Supabase에서 supabase-update-8.sql을 실행해 주세요."
+    :/attendance/i.test(attErr)||!attErr?"출석 기록 칸이 아직 없어요. Supabase에서 supabase-update-7.sql을 실행해 주세요.":"출석 기록을 불러오지 못했어요: "+attErr),open));return 1}
   const q=$("q").value.trim(),qd=q.replace(/\D/g,"");
   const rows0=members.filter(m=>m.gym_end&&daysLeft(m.gym_end)>=0&&curPeriod(m,"gym").cur).map(m=>({m,s:attStats(m)}));
   const todayN=new Set(att.filter(a=>a.day===today()).map(a=>a.member_id)).size;

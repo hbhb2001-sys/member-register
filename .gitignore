@@ -1,3 +1,4 @@
 ﻿.claude/
 supabase-import-*.sql
 supabase-update-7.sql
+supabase-update-8.sql
