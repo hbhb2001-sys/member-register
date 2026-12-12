@@ -96,7 +96,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tmrow.done .tnm{text-decoration:line-through;text-decoration-color:#bbb}
 .tmck{display:flex;justify-content:center;margin:0;cursor:pointer}
 .tmcb{width:24px;height:24px;margin:0;accent-color:var(--acc);cursor:pointer}
-.tmname{font-weight:700;display:flex;flex-direction:column;min-width:0}
+.tmname{font-weight:700;display:flex;align-items:center;gap:8px;min-width:0;margin:0}
+.tmname .tnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selcb{width:18px;height:18px;margin:0;flex:none;accent-color:#c0392b;cursor:pointer}
+.tmall{font-weight:700;font-size:12px;color:var(--mute);cursor:pointer}
+.tmrow.sel{background:#fff6e0!important}
+.btn.tmout.ghostred{background:#fff;color:#c0392b}
 .tmwhen{font-weight:400;font-size:11.5px;color:var(--acc);text-decoration:none!important}
 .tmtel{color:var(--ink);text-decoration:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tmtel:hover{color:var(--acc);text-decoration:underline}
@@ -113,7 +118,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tmrow.isx{background:#fdf1ef}
 .btn.tmout{background:#c0392b;border-color:#c0392b;color:#fff}.btn.tmout:disabled{opacity:.4;cursor:default}
 .tmsms{padding:5px 10px;font-size:13px;text-align:center}
-@media (max-width:560px){.tmrow{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 42px 82px;gap:6px;font-size:14px}.tmrow>:nth-child(3){display:none}.tmrow.tmh>:nth-child(3){display:none}.oxb{width:36px;height:34px}.tmtel{font-size:13.5px}}
+@media (max-width:560px){.tmrow{grid-template-columns:minmax(78px,1fr) minmax(0,1.2fr) 38px 78px;gap:5px;padding:10px 4px;font-size:14px}.tmrow>:nth-child(3){display:none}.tmrow.tmh>:nth-child(3){display:none}.oxb{width:36px;height:34px}.tmtel{font-size:12.5px;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis}.tmv{width:36px}.oxw{gap:4px}}
 
 .rt{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;background:#e8f1fd;color:#2d5fa8;vertical-align:2px}.rt.re{background:var(--soft);color:var(--acc)}
 .ssplit{font-size:11.5px;color:var(--mute);margin-top:1px}
@@ -744,6 +749,14 @@ function editCard(m){
 }
 // ── 만료됨 탭: TM(연락)용 간단 목록 ── 연락 체크 · 성함 · 번호 · 만료 · 재등록 O/X
 // tm_at = 연락한 시각, tm_by = 재등록 의사 ("O" / "X" / "X-out": X라서 목록에서 뺌)
+const tmSel=new Set(); // 삭제하려고 선택한 회원
+async function tmOut(ms,what){ // TM 목록에서 빼기 (회원 정보·결제 기록은 그대로)
+  if(!ms.length)return;
+  if(!confirm(what+" "+ms.length+"명을 TM 목록에서 삭제할까요?\n(회원 정보와 결제 기록은 지워지지 않고, '전체' 탭에는 그대로 남아요)"))return;
+  const prev=ms.map(m=>m.tm_by);ms.forEach(m=>{m.tm_by="X-out";tmSel.delete(m.id)});render();
+  const {error}=await sb.from("members").update({tm_by:"X-out"}).in("id",ms.map(m=>m.id));
+  if(error){ms.forEach((m,i)=>m.tm_by=prev[i]);render();alert("삭제하지 못했어요: "+error.message)}
+}
 async function tmSave(m,patch){
   const prev={tm_at:m.tm_at,tm_by:m.tm_by};Object.assign(m,patch);render();
   const {error}=await sb.from("members").update(patch).eq("id",m.id);
@@ -757,24 +770,26 @@ function renderTM(list,box){
   const endOf=m=>[m.gym_end,m.locker_end].filter(Boolean).sort().pop();
   list.sort((a,b)=>(!!a.tm_at-!!b.tm_at)||endOf(b).localeCompare(endOf(a)));
   const todo=list.filter(m=>!m.tm_at),xs=list.filter(m=>m.tm_by==="X"),os=list.filter(m=>m.tm_by==="O");
-  const outBtn=el("button",{type:"button",class:"btn sm tmout",onclick:async()=>{
-    if(!confirm("X 표시한 "+xs.length+"명을 TM 목록에서 뺄까요?\n(회원 정보와 결제 기록은 지워지지 않고, '전체' 탭에는 그대로 남아요)"))return;
-    xs.forEach(m=>m.tm_by="X-out");render();
-    const {error}=await sb.from("members").update({tm_by:"X-out"}).in("id",xs.map(m=>m.id));
-    if(error){xs.forEach(m=>m.tm_by="X");render();alert("빼지 못했어요: "+error.message)}}},"X 회원 목록에서 빼기"+(xs.length?" ("+xs.length+")":""));
+  const outBtn=el("button",{type:"button",class:"btn sm tmout",onclick:()=>tmOut(xs,"X 표시한")},"X 회원 삭제"+(xs.length?" ("+xs.length+")":""));
+  for(const id of [...tmSel])if(!list.some(m=>m.id===id))tmSel.delete(id);
+  const sel=list.filter(m=>tmSel.has(m.id));
+  const selBtn=el("button",{type:"button",class:"btn sm tmout ghostred",onclick:()=>tmOut(sel,"선택한")},"선택 삭제"+(sel.length?" ("+sel.length+")":""));selBtn.disabled=!sel.length;
   outBtn.disabled=!xs.length;
   const bar=el("div",{class:"tmbar"},
     el("span",{},"미연락 ",el("b",{class:"tmn"},todo.length+"명"),"  ·  O "+os.length+"  ·  X "+xs.length),
-    el("span",{class:"tmact"},outBtn));
-  const head=el("div",{class:"tmrow tmh"},el("span",{},"성함"),el("span",{},"번호"),el("span",{},"만료"),el("span",{style:"text-align:center"},"TM"),el("span",{style:"text-align:center"},"재등록"));
+    el("span",{class:"tmact"},selBtn,outBtn));
+  const allCb=el("input",{type:"checkbox",class:"selcb","aria-label":"전체 선택",onchange:()=>{list.forEach(m=>allCb.checked?tmSel.add(m.id):tmSel.delete(m.id));render()}});
+  allCb.checked=!!list.length&&sel.length===list.length;
+  const head=el("div",{class:"tmrow tmh"},el("label",{class:"tmname tmall"},allCb,"성함"),el("span",{},"번호"),el("span",{},"만료"),el("span",{style:"text-align:center"},"TM"),el("span",{style:"text-align:center"},"재등록"));
   const rows=list.map(m=>{
     const d=-daysLeft(endOf(m)),digits=(m.phone||"").replace(/\D/g,"");
+    const sc=el("input",{type:"checkbox",class:"selcb","aria-label":m.name+" 삭제 선택",onchange:()=>{sc.checked?tmSel.add(m.id):tmSel.delete(m.id);render()}});sc.checked=tmSel.has(m.id);
     const tmb=el("button",{type:"button",class:"tmv","aria-pressed":String(!!m.tm_at),"aria-label":m.name+" TM 연락 완료",title:"연락했으면 누르세요",
       onclick:()=>tmSave(m,m.tm_at?{tm_at:null,tm_by:null}:{tm_at:new Date().toISOString()})},"✓");
     const ox=v=>el("button",{type:"button",class:"oxb "+(v==="O"?"o":"x"),"aria-pressed":String(m.tm_by===v),"aria-label":m.name+" 재등록 "+v,
       onclick:()=>tmSave(m,m.tm_by===v?{tm_by:null}:{tm_by:v,tm_at:m.tm_at||new Date().toISOString()})},v==="O"?"O":"X");
-    return el("div",{class:"tmrow"+(m.tm_at?" done":"")+(m.tm_by==="X"?" isx":"")},
-      el("span",{class:"tmname"},el("span",{class:"tnm"},m.name)),
+    return el("div",{class:"tmrow"+(m.tm_at?" done":"")+(m.tm_by==="X"?" isx":"")+(tmSel.has(m.id)?" sel":"")},
+      el("span",{class:"tmname"},sc,el("span",{class:"tnm"},m.name)),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
       el("span",{class:"tmd"},d+"일 지남"),
       el("span",{class:"tmvw"},tmb),
