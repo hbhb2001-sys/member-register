@@ -206,13 +206,16 @@ body.lock{overflow:hidden}
 .login .lg img{display:block;margin:0 auto 14px;height:170px;width:auto}
 .login .lg p{margin:2px 0 0;color:var(--mute);font-size:14px}
 /* lockers */
-.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.lgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.lk.dim{opacity:.22}
+.lk .nm,.lk .dt{overflow:hidden;text-overflow:ellipsis}
 .lk{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;text-align:left;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;transition:box-shadow .15s,transform .15s}
 .lk:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
 .lk .no{font-size:11.5px;font-weight:800;color:var(--acc);letter-spacing:.3px}.lk .nm{font-weight:700;font-size:15px;line-height:1.3;word-break:keep-all}
 .lk .dt{font-size:11.5px;color:var(--mute)}
 .lk.empty{border-style:dashed;border-color:var(--line2);background:var(--field)}.lk.empty .nm{color:#b3ab9b;font-weight:500;font-size:13px}
 .lk.soon{background:var(--warn);border-color:#efd58a}.lk.over{background:#e5484d;border-color:#d13b40;color:#fff}.lk.over .no,.lk.over .dt{color:#fff}
+@media(max-width:760px){.lgrid{gap:4px}.lk{min-height:52px;padding:4px 1px;border-radius:8px;text-align:center;align-items:center;justify-content:center;gap:1px}.lk .dt{display:none}.lk .no{font-size:11px}.lk .bn{display:none}.lk .nm{font-size:10.5px;letter-spacing:-.6px;white-space:nowrap;max-width:100%;text-overflow:clip}.lk.empty .nm{display:none}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:12px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line2);background:#fff}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
@@ -223,7 +226,7 @@ dialog form{padding:20px;display:grid;gap:12px}
 dialog h3{margin:0;font-size:18px}
 .foot{text-align:center;font-size:12px;color:var(--mute);padding:8px 0 20px}
 a{color:var(--acc)}
-@media(max-width:480px){.lgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.lk{min-height:80px;padding:8px}.brand h1{font-size:16px}.brand small{display:none}.mark{height:44px}.who{width:100%;justify-content:space-between}.login{padding:20px}.row2{grid-template-columns:1fr}.seg{margin-left:0}.tools,.tools .search{width:100%}}
+@media(max-width:480px){.brand h1{font-size:16px}.brand small{display:none}.mark{height:44px}.who{width:100%;justify-content:space-between}.login{padding:20px}.row2{grid-template-columns:1fr}.seg{margin-left:0}.tools,.tools .search{width:100%}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -364,6 +367,7 @@ a{color:var(--acc)}
     </div>
     <select id="lf" hidden><option value="all">전체</option><option value="used">사용 중</option><option value="free">빈 칸</option><option value="soon">7일 내 만료</option><option value="over">만료</option></select>
     <div class="legend"><span><i style="background:var(--field);border-style:dashed"></i>빈 칸</span><span><i></i>사용 중</span><span><i style="background:var(--warn);border-color:#efd58a"></i>7일 내 만료</span><span><i style="background:#e5484d;border-color:#d13b40"></i>만료</span><span style="margin-left:auto">칸을 누르면 배정·연장·비우기를 할 수 있어요</span></div>
+    <p class="msg" id="lkmiss" hidden>조건에 맞는 락카가 없어요.</p>
     <div class="lgrid" id="lgrid"></div>
   </section>
   </div>
@@ -885,19 +889,20 @@ function renderLockers(){
   nos.forEach(n=>{const s=lstate(lkByNo(n));cnt[s]++});
   $("lk-used").textContent=cnt.used+cnt.soon+cnt.over;$("lk-free").textContent=cnt.free;$("lk-soon").textContent=cnt.soon;$("lk-over").textContent=cnt.over;
   $("lk-month").textContent=fmtWon(payments.filter(p=>p.locker_no!=null&&p.paid_on.startsWith(thisMonth())).reduce((s,p)=>s+p.amount,0));
-  const box=$("lgrid");box.replaceChildren();
+  const box=$("lgrid");box.replaceChildren();let shown=0;
   nos.forEach(n=>{
     const r=lkByNo(n),s=lstate(r);
-    if(f!=="all"&&!(f===s||(f==="used"&&s!=="free")))return;
-    if(q&&!(String(n)===q||(r&&r.name&&r.name.includes(q))))return;
+    // 실제 배치(7×7)를 유지하려고, 조건에 안 맞는 칸은 지우지 않고 흐리게 표시
+    const hit=(f==="all"||f===s||(f==="used"&&s!=="free"))&&(!q||String(n)===q||(r&&r.name&&r.name.includes(q)));
+    if(hit)shown++;
     const d=r&&r.end_date?daysLeft(r.end_date):null;
-    box.append(el("button",{type:"button",class:"lk "+(s==="free"?"empty":s==="used"?"":s),onclick:()=>openLocker(n),"aria-label":n+"번 락카"+(r&&r.name?" "+r.name:" 빈 칸")},
-      el("span",{class:"no"},n+"번"),
+    box.append(el("button",{type:"button",class:"lk "+(s==="free"?"empty":s==="used"?"":s)+(hit?"":" dim"),onclick:()=>openLocker(n),"aria-label":n+"번 락카"+(r&&r.name?" "+r.name:" 빈 칸")},
+      el("span",{class:"no"},String(n),el("span",{class:"bn"},"번")),
       el("span",{class:"nm"},s==="free"?"빈 칸":r.name),
       r&&r.end_date&&s!=="free"?el("span",{class:"dt"},"~"+shortDate(r.end_date)+" · "+(d<0?(-d)+"일 지남":d===0?"오늘 종료":d+"일 남음")):"",
       r&&r.note&&s!=="free"?el("span",{class:"dt"},r.note):""));
   });
-  if(!box.children.length)box.append(el("p",{class:"msg"},"조건에 맞는 락카가 없어요."));
+  $("lkmiss").hidden=!!shown;
   syncPick();
 }
 $("lq").oninput=renderLockers;$("lf").onchange=renderLockers;
