@@ -89,6 +89,17 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .mbox.lkb{border-color:#8a8f98;color:#4a4f57}
 .until{font-size:12.5px;color:var(--mute)}
 .cards.tm{display:block}
+.attl{font-size:12.5px;color:var(--mute);margin:3px 0 1px}.attl b{color:var(--acc);font-weight:700}
+.atstats{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 4px 14px}
+.atst{background:#f7f4ec;border-radius:12px;padding:9px 14px;min-width:120px}.atst small{display:block;font-size:12px;color:var(--mute)}.atst b{font-size:20px}
+.atst.cold{background:#fdecea}.atst.cold b{color:#c0392b}
+.atstats>a{margin-left:auto}
+.atrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.4fr) 90px 72px;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.atrow.tmh{font-size:12px;color:var(--mute);font-weight:700;padding:6px 8px;border-bottom:2px solid var(--line)}
+.atrow.cold{background:#fdf1ef}.atrow.cold .atlast{color:#c0392b;font-weight:700}
+.atavg{display:flex;align-items:center;gap:6px;min-width:0}.atavg i{display:block;height:7px;border-radius:4px;background:var(--acc2);flex:0 0 auto;max-width:60px;min-width:3px}.atavg b{font-size:14px}.atavg small{font-size:11.5px;color:var(--mute)}
+.atrow.cold .atavg i{background:#e5484d}
+@media(max-width:600px){.atrow{grid-template-columns:minmax(64px,1fr) 0 minmax(0,1.3fr) 64px 44px;font-size:14px}.atrow>:nth-child(2){display:none}.atavg small{display:none}.atst{min-width:0;flex:1}.atstats>a{margin-left:0}}
 .tmbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 4px 12px;font-size:14px}
 .tmbar .tmn{color:#c0392b;font-size:16px}
 .tmact{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -338,7 +349,7 @@ a{color:var(--acc)}
 
   <section class="panel">
     <div class="phead"><h2>등록 회원 현황판</h2><span class="count" id="mcount">0명</span>
-      <div class="seg" id="mfilter"><button type="button" data-v="all" aria-pressed="true">전체</button><button type="button" data-v="active" aria-pressed="false">이용중</button><button type="button" data-v="soon" aria-pressed="false">만료임박</button><button type="button" data-v="ended" aria-pressed="false">만료됨</button></div>
+      <div class="seg" id="mfilter"><button type="button" data-v="all" aria-pressed="true">전체</button><button type="button" data-v="active" aria-pressed="false">이용중</button><button type="button" data-v="soon" aria-pressed="false">만료임박</button><button type="button" data-v="ended" aria-pressed="false">만료됨</button><button type="button" data-v="att" aria-pressed="false">출석</button></div>
       <button type="button" class="btn regopen" id="regopen"><svg class="i"><use href="#i-userplus"/></svg>신규 회원 등록</button>
     </div>
     <p class="msg okmsg" id="listmsg" hidden></p>
@@ -434,6 +445,7 @@ const addMonths=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth
 const daysLeft=s=>Math.round((parse(s)-parse(iso(new Date())))/864e5);
 const fmtPhone=v=>{const d=v.replace(/\D/g,"").slice(0,11);return d.length>7?d.slice(0,3)+"-"+d.slice(3,d.length-4)+"-"+d.slice(-4):d.length>3?d.slice(0,3)+"-"+d.slice(3):d};
 const errText=e=>(e&&e.message)||"다시 시도해 주세요.";
+let att=null; // 출석 기록 [{member_id,day}] (supabase-update-7.sql 실행 전이면 null)
 let members=[],payments=[],lockers=[],urls={},photo=null,contract=null,editing=null,channel=null;
 const LOCKER_COUNT=49; // 기본 락카 칸 수 (칸 추가로 늘릴 수 있음)
 const won=v=>+(String(v||"").replace(/\D/g,""))||0;
@@ -477,13 +489,15 @@ function showFor(session){
   $("loginbox").hidden=!!session;$("app").hidden=!session;$("logout").hidden=!session;
   if(channel){sb.removeChannel(channel);channel=null}
   if(!session){members=[];payments=[];lockers=[];urls={};$("cards").replaceChildren();$("lgrid").replaceChildren();$("status").textContent="로그인이 필요해요.";return}
+  if((session.user.email||"")==="checkin@"+ID_DOMAIN){sb.auth.signOut();location.href="checkin/";return} // 출석 전용 계정은 출석 화면으로
   $("status").textContent=(session.user.email||"").replace("@"+ID_DOMAIN,"")+" 연결됨";
   load();
   let t=null;const later=()=>{clearTimeout(t);t=setTimeout(load,300)};
   channel=sb.channel("jspt-live")
     .on("postgres_changes",{event:"*",schema:"public",table:"members"},later)
     .on("postgres_changes",{event:"*",schema:"public",table:"payments"},later)
-    .on("postgres_changes",{event:"*",schema:"public",table:"lockers"},later).subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:"lockers"},later)
+    .on("postgres_changes",{event:"*",schema:"public",table:"attendance"},later).subscribe();
 }
 
 // ── 탭 ──
@@ -498,7 +512,9 @@ showTab(location.hash==="#lockers"?"lockers":"members");
 
 // ── 데이터 ──
 async function load(){
-  const [mr,pr,lr]=await Promise.all([sb.from("members").select("*"),sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*")]);
+  const since=iso(new Date(Date.now()-400*864e5));
+  const [mr,pr,lr,ar]=await Promise.all([sb.from("members").select("*"),sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*"),sb.from("attendance").select("member_id,day").gte("day",since)]);
+  att=ar.error?null:(ar.data||[]);
   if(mr.error){$("status").textContent="목록을 불러오지 못했어요: "+mr.error.message;return}
   const w=$("dbwarn");
   if(pr.error||lr.error){w.hidden=false;w.textContent="결제·락카 저장소가 아직 없어요. Supabase SQL Editor에서 supabase-update-2.sql을 실행해 주세요."}else w.hidden=true;
@@ -739,6 +755,7 @@ function card(m){
     ...rows,
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
+    (()=>{const s=attStats(m);return s?el("div",{class:"attl"},el("b",{},"출석 주 "+s.avg+"회"),"  · 총 "+s.n+"회 · "+(s.last?"마지막 "+ago(s.last):"아직 기록 없음")):""})(),
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
@@ -854,17 +871,57 @@ function renderTM(list,box){
   box.append(bar,head,...rows);
   return rows.length;
 }
+// ── 출석: 이번 등록 기간 동안 주 평균 횟수 ──
+const ago=d=>{const n=-daysLeft(d);return n<=0?"오늘":n===1?"어제":n+"일 전"};
+function attStats(m){
+  if(!att)return null;
+  const g=curPeriod(m,"gym").cur;if(!g)return null;
+  const s=g.s&&g.s<=today()?g.s:(m.gym_start||m.created||today());
+  const mine=att.filter(a=>a.member_id===m.id);
+  const n=mine.filter(a=>a.day>=s).length;
+  const weeks=Math.max(1,(-daysLeft(s)+1)/7);
+  const last=mine.reduce((x,a)=>a.day>x?a.day:x,"");
+  const cold=-daysLeft(s)>=14&&(last?-daysLeft(last):99)>14;
+  return {n,avg:Math.round(n/weeks*10)/10,last,cold};
+}
+function renderAtt(box){
+  box.classList.add("tm");
+  const open=el("a",{class:"btn sm ghost",href:"checkin/",target:"_blank",rel:"noopener"},"출석 화면 열기 ↗");
+  if(!att){box.append(el("div",{class:"tmbar"},el("span",{},"출석 기록 칸이 아직 없어요. Supabase에서 supabase-update-7.sql을 실행해 주세요."),open));return 1}
+  const q=$("q").value.trim(),qd=q.replace(/\D/g,"");
+  const rows0=members.filter(m=>m.gym_end&&daysLeft(m.gym_end)>=0&&curPeriod(m,"gym").cur).map(m=>({m,s:attStats(m)}));
+  const todayN=new Set(att.filter(a=>a.day===today()).map(a=>a.member_id)).size;
+  const avgAll=rows0.length?Math.round(rows0.reduce((x,r)=>x+r.s.avg,0)/rows0.length*10)/10:0;
+  const coldN=rows0.filter(r=>r.s.cold).length;
+  const list=rows0.filter(({m})=>!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
+    .sort((a,b)=>(b.s.cold-a.s.cold)||(a.s.avg-b.s.avg)||a.m.name.localeCompare(b.m.name));
+  const max=Math.max(3,...rows0.map(r=>r.s.avg));
+  const stat=(t,v,c)=>el("div",{class:"atst"+(c?" "+c:"")},el("small",{},t),el("b",{},v));
+  box.append(el("div",{class:"atstats"},stat("오늘 출석",todayN+"명"),stat("전체 주 평균",avgAll+"회"),stat("2주 넘게 안 옴",coldN+"명",coldN?"cold":""),open));
+  box.append(el("div",{class:"atrow tmh"},el("span",{},"성함"),el("span",{},"번호"),el("span",{},"주 평균"),el("span",{},"마지막 출석"),el("span",{},"남은 기간")));
+  list.forEach(({m,s})=>{
+    const digits=(m.phone||"").replace(/\D/g,"");
+    box.append(el("div",{class:"atrow"+(s.cold?" cold":"")},
+      el("span",{class:"tnm"},m.name),
+      digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
+      el("span",{class:"atavg"},el("i",{style:"width:"+Math.round(Math.min(1,s.avg/max)*60)+"px"}),el("b",{},s.avg+"회"),el("small",{},"총 "+s.n)),
+      el("span",{class:"atlast"},s.last?ago(s.last):"기록 없음"),
+      el("span",{},daysLeft(m.gym_end)+"일")));
+  });
+  if(!list.length)box.append(el("p",{class:"msg"},"이용 중인 회원이 없어요."));
+  return 1;
+}
 function render(){
   const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
   const key=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return up.length?Math.min(...up):1e6-Math.max(...ends,-1e5)};
   const qd=q.replace(/\D/g,"");
   const mstate=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?"none":!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
   const list=members.filter(m=>(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
-    &&(mfilter==="all"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
+    &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
-  $("msub").textContent=mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
-  const shown=mfilter==="ended"?renderTM(list,box):(list.forEach(m=>box.append(card(m))),list.length);
+  $("msub").textContent=mfilter==="att"?"이용 중인 회원의 이번 등록 기간 주 평균 출석이에요. 안 나오는 회원이 위에 오고, 2주 넘게 안 온 회원은 빨간 줄이에요.":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
+  const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
     const up=ends.filter(d=>d>=0);if(!up.length){ended++;return}all++;const n=Math.min(...up);if(n<=30)d30++;if(n<=7)d7++});
