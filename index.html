@@ -24,6 +24,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",s
 .wrap>*,#app>*,.view>*,.split>*{min-width:0}
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
 button,input,select{font:inherit;color:inherit}
+.keeprow{display:flex;gap:18px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--ink);margin:0;cursor:pointer}
+.chk input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--acc);cursor:pointer}
 textarea{font:inherit;color:inherit;resize:vertical;min-height:72px;line-height:1.5}
 input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
 input::placeholder{color:#b3ab9b}
@@ -191,6 +194,11 @@ a{color:var(--acc)}
     <div class="lg"><img src="logo.png" alt="JSPT Personal Training Studio"><h2>직원 로그인</h2><p>JSPT 회원 관리 시스템</p></div>
     <div><label for="email">이메일</label><input id="email" type="email" autocomplete="username" required></div>
     <div><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <div class="keeprow">
+      <label class="chk"><input type="checkbox" id="keep" checked> 로그인 상태 유지</label>
+      <label class="chk"><input type="checkbox" id="saveEmail" checked> 이메일 저장</label>
+    </div>
+    <p class="msg" style="margin:-6px 0 0;font-size:12px">공용 PC에서는 '로그인 상태 유지'를 끄세요. 끄면 브라우저를 닫을 때 로그아웃돼요.</p>
     <button class="btn block" id="loginbtn">로그인</button>
     <p class="msg" id="loginmsg"></p>
   </form>
@@ -334,7 +342,17 @@ const SUPABASE_KEY="sb_publishable_w9ogS-aXsXFkqgyYvuhoXQ_vctPBEgQ";
 const BUCKET="member-files";
 
 if(!window.supabase){document.getElementById("status").textContent="Supabase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";throw new Error("supabase-js not loaded")}
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// 로그인 상태 유지: 체크하면 브라우저를 닫아도 유지(localStorage), 끄면 창을 닫을 때 로그아웃(sessionStorage)
+const ls=(f,d)=>{try{return f()}catch(e){return d}};
+const keepOn=()=>ls(()=>localStorage.getItem("jspt-keep"),null)!=="0";
+const authStore={
+  getItem:k=>ls(()=>localStorage.getItem(k),null)??ls(()=>sessionStorage.getItem(k),null),
+  setItem:(k,v)=>{if(keepOn()){ls(()=>localStorage.setItem(k,v));ls(()=>sessionStorage.removeItem(k))}else{ls(()=>sessionStorage.setItem(k,v));ls(()=>localStorage.removeItem(k))}},
+  removeItem:k=>{ls(()=>localStorage.removeItem(k));ls(()=>sessionStorage.removeItem(k))}
+};
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true}});
+document.getElementById("keep").checked=keepOn();
+{const em=ls(()=>localStorage.getItem("jspt-email"),null);if(em){document.getElementById("email").value=em}else if(ls(()=>localStorage.getItem("jspt-email-off"),null))document.getElementById("saveEmail").checked=false}
 const $=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){if(a==="class")e.className=p[a];else if(a.startsWith("on"))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}k.flat().forEach(c=>e.append(c));return e};
 const pad=n=>String(n).padStart(2,"0");
@@ -368,7 +386,11 @@ async function removeFiles(paths){paths=paths.filter(Boolean);if(paths.length)aw
 // ── 로그인 ──
 $("loginbox").onsubmit=async e=>{
   e.preventDefault();$("loginbtn").disabled=true;$("loginmsg").textContent="로그인 중…";
-  const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("pw").value});
+  ls(()=>localStorage.setItem("jspt-keep",$("keep").checked?"1":"0"));
+  const email=$("email").value.trim();
+  if($("saveEmail").checked){ls(()=>{localStorage.setItem("jspt-email",email);localStorage.removeItem("jspt-email-off")})}
+  else ls(()=>{localStorage.removeItem("jspt-email");localStorage.setItem("jspt-email-off","1")});
+  const {error}=await sb.auth.signInWithPassword({email,password:$("pw").value});
   $("loginbtn").disabled=false;
   $("loginmsg").textContent=error?"로그인하지 못했어요: "+(error.message==="Invalid login credentials"?"이메일 또는 비밀번호가 맞지 않아요.":error.message):"";
   $("pw").value="";
