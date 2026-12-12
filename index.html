@@ -247,7 +247,7 @@ a{color:var(--acc)}
         <div class="etc" id="gymEtc" hidden><input id="gymEtcN" inputmode="numeric" placeholder="예: 2" aria-label="헬스 기타 개월 수"><span>개월</span></div></div>
       <div class="box"><div class="bh"><span><svg class="i"><use href="#i-lock"/></svg>개인 락카</span><em id="lockerPrev"></em></div><div class="chips" id="lockerChips"></div>
         <div class="etc" id="lockerEtc" hidden><input id="lockerEtcN" inputmode="numeric" placeholder="예: 2" aria-label="락카 기타 개월 수"><span>개월</span></div>
-        <div class="etc" id="lkPick" hidden><label for="lkNo" style="margin:0;white-space:nowrap">락카 번호</label><select id="lkNo"></select><span class="opt" style="font-size:12px;color:var(--mute)">락카 장부에 바로 등록돼요</span></div></div>
+        <div class="etc" id="lkPick" hidden><label for="lkNo" style="margin:0;white-space:nowrap">락카 번호</label><select id="lkNo"></select><span id="lkInfo" class="opt" style="font-size:12px;color:var(--mute);flex-basis:100%">락카 장부에 바로 등록돼요</span></div></div>
       <input type="hidden" id="gym" value="3"><input type="hidden" id="locker" value="0">
     </div>
     <div class="sec">
@@ -467,15 +467,30 @@ function chips(id,boxId,prevId,etcId,zeroLabel){
   return v=>{if(v!==undefined){etcOn=false;h.value=String(v);n.value=""}sync()};
 }
 // 등록 화면의 락카 번호 선택 (빈 칸만)
+// 락카 선택: 빈 락카 + 사용 중인 락카(재등록 연장). 이름이 같은 회원이 쓰던 락카는 자동 선택
+let lkAuto=null;
+function lkExtBase(r,st){return r&&r.name&&r.end_date&&r.end_date>=st?r.end_date:st}
 function syncPick(){
   const on=+$("locker").value>0;$("lkPick").hidden=!on;if(!on)return;
-  const s=$("lkNo"),cur=s.value,free=allNos().filter(n=>lstate(lkByNo(n))==="free");
-  s.replaceChildren(...(free.length?free.map(n=>el("option",{value:n},n+"번")):[el("option",{value:""},"빈 칸 없음")]));
-  if(free.includes(+cur))s.value=cur;
+  const s=$("lkNo"),cur=s.value,nm=$("name").value.trim(),st=$("start").value||today();
+  const free=allNos().filter(n=>lstate(lkByNo(n))==="free"),used=allNos().filter(n=>lstate(lkByNo(n))!=="free");
+  const g1=el("optgroup",{label:"빈 락카"},...(free.length?free.map(n=>el("option",{value:n},n+"번")):[el("option",{value:"",disabled:true},"빈 칸 없음")]));
+  const g2=el("optgroup",{label:"사용 중 (재등록 연장)"},...used.map(n=>{const r=lkByNo(n);return el("option",{value:n},n+"번 · "+r.name+(r.end_date?" (~"+r.end_date+")":""))}));
+  s.replaceChildren(g1,...(used.length?[g2]:[]));
+  const mine=nm?used.find(n=>lkByNo(n).name.trim()===nm):undefined;
+  if(mine&&lkAuto!==nm){s.value=String(mine);lkAuto=nm}
+  else if([...s.options].some(o=>o.value===cur&&!o.disabled))s.value=cur;
+  else if(free.length)s.value=String(free[0]);
+  const r=lkByNo(+s.value),info=$("lkInfo"),l=+$("locker").value;
+  if(r&&r.name){const b=lkExtBase(r,st);info.textContent=(r.name.trim()===nm?"쓰던 락카예요. ":"⚠ "+r.name+" 님이 쓰는 칸이에요. ")+"만료일 "+(r.end_date||"없음")+" → "+addMonths(b,l)+" 로 연장돼요";info.style.color=r.name.trim()===nm?"var(--acc)":"#b4462f"}
+  else{info.textContent="락카 장부에 바로 등록돼요";info.style.color=""}
 }
 const syncGym=chips("gym","gymChips","gymPrev","gymEtc","미등록"),syncLocker=chips("locker","lockerChips","lockerPrev","lockerEtc","없음");
 let payM=null,regT=null;
+$("name").addEventListener("input",syncPick);$("lkNo").addEventListener("change",syncPick);
+// 재등록을 누르면 이름이 같은 회원이 쓰던 락카를 찾아 자동 선택
 $("regType").onclick=e=>{const b=e.target.closest("button");if(!b)return;regT=b.dataset.v;[...$("regType").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
+$("regType").addEventListener("click",()=>{if(regT!=="재등록")return;const nm=$("name").value.trim();if(nm&&lockers.some(r=>(r.name||"").trim()===nm)&&!+$("locker").value)syncLocker(3);syncPick()});
 $("payMethod").onclick=e=>{const b=e.target.closest("button");if(!b)return;payM=b.dataset.v;[...$("payMethod").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
 const mtag=p=>p.method?el("span",{class:"mtag"+(p.method==="현금"?" cash":"")},p.method):"";
 async function takePhoto(e){
@@ -518,24 +533,28 @@ $("save").onclick=async()=>{
   if(amt&&!payM){m.textContent="결제 방법(현금/카드)을 선택해 주세요.";return}
   const lno=l?+$("lkNo").value:0;
   if(l&&!lno){m.textContent="빈 락카가 없어요. 락카 관리에서 칸을 추가하거나 비워 주세요.";return}
-  if(l&&lstate(lkByNo(lno))!=="free"){m.textContent=lno+"번 락카는 이미 사용 중이에요. 다른 번호를 골라 주세요.";syncPick();return}
+  const lkOld=l?lkByNo(lno):null,lkUsed=!!(lkOld&&lkOld.name);
+  if(lkUsed&&lkOld.name.trim()!==name&&!confirm(lno+"번 락카는 지금 "+lkOld.name+" 님이 쓰고 있어요.\n"+name+" 님 이름으로 바꿔서 연장할까요?"))return;
+  const lkBase=l?lkExtBase(lkOld,st):st; // 쓰던 락카면 기존 만료일부터 이어서 연장
   $("save").disabled=true;m.textContent="저장 중…";
   let pid=null,cid=null;
   try{
     if(photo)pid=await upload(photo,"photo");
     if(contract)cid=await upload(contract,"contract");
     const rec={name,phone:$("phone").value.trim()||null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
-      gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(st,l):null,locker_months:l,locker_start:l?st:null,reg_type:g?regT:null};
+      gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(lkBase,l):null,locker_months:l,locker_start:l?lkBase:null,reg_type:g?regT:null};
     const {data:ins,error}=await sb.from("members").insert(rec).select("id").single();
     if(error&&/reg_type/.test(error.message))throw new Error("신규/재등록 칸이 아직 없어요. Supabase에서 supabase-update-4.sql을 실행해 주세요.");
     if(error)throw error;
     let pmsg="",lmsg="";
-    if(amt){const {error:pe}=await sb.from("payments").insert({member_id:ins.id,name,kind:"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월":""].filter(Boolean).join(" + "),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
+    if(amt){const {error:pe}=await sb.from("payments").insert({member_id:ins.id,name,kind:"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월"+(lkUsed?" 연장":""):""].filter(Boolean).join(" + "),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
       if(pe)pmsg=" (결제 금액은 저장하지 못했어요: "+pe.message+")"}
     if(l){ // 락카 장부에 바로 배정
-      const {error:le}=await sb.from("lockers").upsert({locker_no:lno,name,reg_date:today(),months:l,start_date:st,end_date:rec.locker_end,note:"회원 등록 시 배정",staff:rec.staff,amount:null,updated_at:new Date().toISOString()});
+      const {error:le}=await sb.from("lockers").upsert({locker_no:lno,name,reg_date:today(),months:l,start_date:lkUsed&&lkOld.start_date&&lkBase!==st?lkOld.start_date:lkBase,end_date:rec.locker_end,note:lkUsed?(lkOld.note||"재등록 시 연장"):"회원 등록 시 배정",staff:rec.staff,amount:null,updated_at:new Date().toISOString()});
       if(le)lmsg=" (락카 장부 배정 실패: "+le.message+")";
-      else{await sb.from("members").update({locker_no:lno}).eq("id",ins.id);lmsg=" · 락카 "+lno+"번 배정"}
+      else{
+        if(lkUsed)await sb.from("members").update({locker_no:null}).eq("locker_no",lno).neq("id",ins.id); // 예전 회원 카드와 연결 해제
+        await sb.from("members").update({locker_no:lno}).eq("id",ins.id);lmsg=" · 락카 "+lno+"번 "+(lkUsed?"연장 (~"+rec.locker_end+")":"배정")}
     }
     try{localStorage.setItem("staff",rec.staff||"")}catch(e){}
     m.textContent=name+" 님 등록 완료"+(amt&&!pmsg?" · "+fmtWon(amt)+" "+payM:"")+lmsg+pmsg;
