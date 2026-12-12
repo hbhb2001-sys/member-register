@@ -937,23 +937,23 @@ async function tmSave(m,patch){
   const {error}=await sb.from("members").update(patch).eq("id",m.id);
   if(error){Object.assign(m,prev);render();alert(/tm_/.test(error.message)?"연락 체크 칸이 아직 없어요. Supabase에서 supabase-update-6.sql을 실행해 주세요.":"저장하지 못했어요: "+error.message)}
 }
-let tmMode="soon"; // TM 목록: soon = 만료 7일 전, end = 이미 만료
+let tmMode="all"; // TM 목록: all = 전체, soon = 만료 일주일 전, end = 이미 만료
 function renderTM(list,box){
-  const soon=tmMode==="soon";
   const upOf=m=>[m.gym_end,m.locker_end].filter(Boolean).filter(e=>daysLeft(e)>=0).sort()[0];
-  if(soon){ // 7일 안에 끝나는 회원 (헬스·락카 중 먼저 끝나는 날 기준)
-    const q=$("q").value.trim(),qd=q.replace(/\D/g,"");
-    list=members.filter(m=>{const e=upOf(m);return e&&daysLeft(e)<=7&&m.tm_by!=="X-out"&&(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))});
-  }else{
-  // 같은 사람(이름+번호)이 이미 재등록해서 이용 중이면 목록에서 뺌. X로 빼 둔 회원도 뺌
+  const lastOf=m=>[m.gym_end,m.locker_end].filter(Boolean).sort().pop();
+  const q=$("q").value.trim(),qd=q.replace(/\D/g,"");
+  // 일주일 안에 끝나는 회원 (헬스·락카 중 먼저 끝나는 날 기준)
+  const soonL=members.filter(m=>{const e=upOf(m);return e&&daysLeft(e)<=7&&m.tm_by!=="X-out"&&(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))});
+  // 만료됨: 같은 사람(이름+번호)이 이미 재등록해서 이용 중이면 뺌. X로 빼 둔 회원도 뺌
   const key=m=>m.name.trim()+"|"+(m.phone||"").replace(/\D/g,"");
   const alive=new Set(members.filter(m=>[m.gym_end,m.locker_end].some(e=>e&&daysLeft(e)>=0)).map(key));
-  list=list.filter(m=>!alive.has(key(m))&&m.tm_by!=="X-out");
-  }
-  const endOf=soon?upOf:m=>[m.gym_end,m.locker_end].filter(Boolean).sort().pop();
-  list.sort((a,b)=>(!!a.tm_at-!!b.tm_at)||(soon?endOf(a).localeCompare(endOf(b)):endOf(b).localeCompare(endOf(a))));
-  const mb=(v,t)=>el("button",{type:"button","aria-pressed":String(tmMode===v),onclick:()=>{tmMode=v;tmSel.clear();render()}},t);
-  box.append(el("div",{class:"seg tmmode"},mb("soon","만료 7일 전"),mb("end","만료됨")));
+  const endL=list.filter(m=>!alive.has(key(m))&&m.tm_by!=="X-out");
+  list=tmMode==="soon"?soonL:tmMode==="end"?endL:[...soonL,...endL];
+  const endOf=m=>upOf(m)||lastOf(m);
+  // 연락 안 한 회원 먼저 → 곧 끝나는 회원(빠른 순) → 이미 끝난 회원(최근 순)
+  list.sort((a,b)=>(!!a.tm_at-!!b.tm_at)||(!upOf(a)-!upOf(b))||(upOf(a)?endOf(a).localeCompare(endOf(b)):endOf(b).localeCompare(endOf(a))));
+  const mb=(v,t,n)=>el("button",{type:"button","aria-pressed":String(tmMode===v),onclick:()=>{tmMode=v;tmSel.clear();render()}},t+" "+n);
+  box.append(el("div",{class:"seg tmmode"},mb("all","전체",soonL.length+endL.length),mb("soon","만료 일주일 전",soonL.length),mb("end","만료됨",endL.length)));
   const todo=list.filter(m=>!m.tm_at),xs=list.filter(m=>m.tm_by==="X"),os=list.filter(m=>m.tm_by==="O");
   const outBtn=el("button",{type:"button",class:"btn sm tmout",onclick:()=>tmOut(xs,"X 표시한")},"X 회원 삭제"+(xs.length?" ("+xs.length+")":""));
   for(const id of [...tmSel])if(!list.some(m=>m.id===id))tmSel.delete(id);
@@ -976,7 +976,7 @@ function renderTM(list,box){
     return el("div",{class:"tmrow"+(m.tm_at?" done":"")+(m.tm_by==="X"?" isx":"")+(tmSel.has(m.id)?" sel":"")},
       el("span",{class:"tmname"},sc,el("span",{class:"tnm"},m.name)),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
-      el("span",{class:"tmd"},soon?(dl===0?"오늘 만료":dl+"일 남음"):d+"일 지남"),
+      el("span",{class:"tmd"},dl>=0?(dl===0?"오늘 만료":dl+"일 남음"):d+"일 지남"),
       el("span",{class:"tmvw"},tmb),
       el("span",{class:"oxw"},ox("O"),ox("X")));
   });
