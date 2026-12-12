@@ -773,7 +773,6 @@ function card(m){
     ...rows,
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
-    (()=>{const s=attStats(m);return s?el("div",{class:"attl"},el("b",{},"출석 주 "+s.avg+"회"),"  · 총 "+s.n+"회 · "+(s.last?"마지막 "+ago(s.last):"아직 기록 없음")):""})(),
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
