@@ -34,6 +34,8 @@ body{font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgu
 .res .ic{font-size:54px;line-height:1;margin-bottom:10px}
 .res h2{margin:0 0 8px;font-size:30px;letter-spacing:-.4px}
 .res p{margin:0;font-size:18px;color:var(--mute);line-height:1.5}
+.res .nt{margin-top:10px;font-size:16px}
+.res .wn{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:19px;font-weight:700}.res .wn.warn{background:#fff1d6;color:#8a4b00}.res .wn.bad{background:#fde4e2;color:#b3261e}
 .res.ok h2{color:#1d7a4c}.res.bad h2{color:#c0392b}
 .picks{display:grid;gap:10px;margin-top:18px}
 .picks button{height:64px;border-radius:14px;border:2px solid var(--line);background:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer}
@@ -136,9 +138,18 @@ async function send(member){
   if(error){
     result("bad","⚠️","출석하지 못했어요",/checkin|function/i.test(error.message)?"출석 기능 준비가 아직 안 됐어요. 카운터에 말씀해 주세요.":"잠시 후 다시 눌러 주세요.",4000);return}
   const r=data||{};
-  if(r.status==="ok")result("ok","✅",r.name+" 님 출석 완료!","이번 주 "+r.week+"번째 출석이에요 · 남은 기간 "+r.left+"일");
-  else if(r.status==="again")result("ok","👍",r.name+" 님, 이미 출석했어요","오늘 출석은 기록돼 있어요 · 이번 주 "+r.week+"회");
-  else if(r.status==="expired")result("bad","⏰",r.name+" 님, 이용 기간이 끝났어요","카운터에서 재등록 안내를 받아 주세요.",5000);
+  // 남은 기간 · PT · 락카 안내 줄 (7일 이하는 주황, 끝난 건 빨강)
+  const notes=[],warn=[];
+  if(r.left!=null){if(r.left<0)warn.push(["bad","헬스 이용 기간이 끝났어요"]);else if(r.left<=7)warn.push(["warn","헬스 "+(r.left===0?"오늘 마지막 날이에요":r.left+"일 남았어요")]);else notes.push("헬스 "+r.left+"일 남음")}
+  if(r.pt_left>0)notes.push("PT "+r.pt_left+"회 남음");
+  if(r.locker_no!=null&&r.locker_left!=null){const t="락카 "+r.locker_no+"번 ";if(r.locker_left<0)warn.push(["bad",t+"기간이 끝났어요"]);else if(r.locker_left<=7)warn.push(["warn",t+(r.locker_left===0?"오늘 마지막 날이에요":r.locker_left+"일 남았어요")]);else notes.push(t+r.locker_left+"일 남음")}
+  const extra=()=>{const box=$("resbox");if(notes.length)box.append(el("p",{class:"nt"},notes.join(" · ")));
+    warn.forEach(([k,t])=>box.append(el("div",{class:"wn "+k},t)));if(warn.length)box.append(el("p",{class:"nt"},"재등록은 카운터에서 안내해 드려요"));};
+  const ms=warn.length?6000:3500;
+  if(r.status==="ok"){result("ok","✅",r.name+" 님 출석 완료!","이번 주 "+r.week+"번째 출석이에요",ms);extra()}
+  else if(r.status==="again"){result("ok","👍",r.name+" 님, 이미 출석했어요","오늘 출석은 기록돼 있어요 · 이번 주 "+r.week+"회",ms);extra()}
+  else if(r.status==="hold"){result("bad","⏸",r.name+" 님은 홀딩 중이에요",(r.until?r.until.slice(5).replace("-",".")+"까지 ":"")+"쉬는 기간이에요. 운동하시려면 카운터에 말씀해 주세요.",6000);extra()}
+  else if(r.status==="expired"){result("bad","⏰",r.name+" 님, 이용 기간이 끝났어요","카운터에서 재등록 안내를 받아 주세요.",6000);warn.splice(0,warn.length,...warn.filter(w=>!/헬스/.test(w[1])));notes.length=0;extra()}
   else if(r.status==="pick"){
     const box=$("resbox");
     box.replaceChildren(el("h2",{},"본인 이름을 눌러 주세요"),el("p",{},"뒷자리 "+code+" 번호가 여러 명이에요."),
