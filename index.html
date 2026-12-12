@@ -90,7 +90,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tmbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 4px 12px;font-size:14px}
 .tmbar .tmn{color:#c0392b;font-size:16px}
 .tmact{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.tmrow{display:grid;grid-template-columns:48px minmax(0,1.1fr) minmax(0,1.4fr) 76px 96px;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.tmrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) 76px 52px 96px;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
 .tmrow.tmh{font-size:12px;color:var(--mute);font-weight:700;padding:6px 8px;border-bottom:2px solid var(--line)}
 .tmrow.done{background:#f7f6f2;color:var(--mute)}
 .tmrow.done .tnm{text-decoration:line-through;text-decoration-color:#bbb}
@@ -103,6 +103,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tmnone{color:var(--mute);font-size:13px}
 .tmd{font-size:12.5px;color:#c0392b;white-space:nowrap}
 .tmrow.done .tmd{color:var(--mute)}
+.tmvw{display:flex;justify-content:center}
+.tmv{width:38px;height:36px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:18px;font-weight:900;color:#d6d1c6;cursor:pointer;padding:0}
+.tmv[aria-pressed=true]{background:#2d7a4f;border-color:#2d7a4f;color:#fff}
 .oxw{display:flex;gap:6px;justify-content:center}
 .oxb{width:40px;height:36px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:17px;font-weight:800;color:#c9c4b8;cursor:pointer;padding:0}
 .oxb.o[aria-pressed=true]{background:#2d7a4f;border-color:#2d7a4f;color:#fff}
@@ -110,7 +113,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tmrow.isx{background:#fdf1ef}
 .btn.tmout{background:#c0392b;border-color:#c0392b;color:#fff}.btn.tmout:disabled{opacity:.4;cursor:default}
 .tmsms{padding:5px 10px;font-size:13px;text-align:center}
-@media (max-width:560px){.tmrow{grid-template-columns:32px minmax(0,1fr) minmax(0,1.3fr) 82px;gap:6px;font-size:14px}.tmrow>:nth-child(4){display:none}.tmrow.tmh>:nth-child(4){display:none}.oxb{width:36px;height:34px}.tmtel{font-size:13.5px}}
+@media (max-width:560px){.tmrow{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 42px 82px;gap:6px;font-size:14px}.tmrow>:nth-child(3){display:none}.tmrow.tmh>:nth-child(3){display:none}.oxb{width:36px;height:34px}.tmtel{font-size:13.5px}}
 
 .rt{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;background:#e8f1fd;color:#2d5fa8;vertical-align:2px}.rt.re{background:var(--soft);color:var(--acc)}
 .ssplit{font-size:11.5px;color:var(--mute);margin-top:1px}
@@ -741,7 +744,6 @@ function editCard(m){
 }
 // ── 만료됨 탭: TM(연락)용 간단 목록 ── 연락 체크 · 성함 · 번호 · 만료 · 재등록 O/X
 // tm_at = 연락한 시각, tm_by = 재등록 의사 ("O" / "X" / "X-out": X라서 목록에서 뺌)
-let tmHide=false;
 async function tmSave(m,patch){
   const prev={tm_at:m.tm_at,tm_by:m.tm_by};Object.assign(m,patch);render();
   const {error}=await sb.from("members").update(patch).eq("id",m.id);
@@ -755,33 +757,27 @@ function renderTM(list,box){
   const endOf=m=>[m.gym_end,m.locker_end].filter(Boolean).sort().pop();
   list.sort((a,b)=>(!!a.tm_at-!!b.tm_at)||endOf(b).localeCompare(endOf(a)));
   const todo=list.filter(m=>!m.tm_at),xs=list.filter(m=>m.tm_by==="X"),os=list.filter(m=>m.tm_by==="O");
-  const copyBtn=el("button",{type:"button",class:"btn sm ghost",onclick:async()=>{
-    const nums=todo.map(m=>m.phone).filter(Boolean);
-    if(!nums.length){copyBtn.textContent="복사할 번호가 없어요";return}
-    try{await navigator.clipboard.writeText(nums.join("\n"));copyBtn.textContent="✓ "+nums.length+"개 복사됨"}catch(e){prompt("아래 번호를 길게 눌러 복사하세요",nums.join(", "))}
-    setTimeout(()=>copyBtn.textContent="미연락 번호 복사",2500)}},"미연락 번호 복사");
   const outBtn=el("button",{type:"button",class:"btn sm tmout",onclick:async()=>{
     if(!confirm("X 표시한 "+xs.length+"명을 TM 목록에서 뺄까요?\n(회원 정보와 결제 기록은 지워지지 않고, '전체' 탭에는 그대로 남아요)"))return;
     xs.forEach(m=>m.tm_by="X-out");render();
     const {error}=await sb.from("members").update({tm_by:"X-out"}).in("id",xs.map(m=>m.id));
     if(error){xs.forEach(m=>m.tm_by="X");render();alert("빼지 못했어요: "+error.message)}}},"X 회원 목록에서 빼기"+(xs.length?" ("+xs.length+")":""));
   outBtn.disabled=!xs.length;
-  const hideIn=el("input",{type:"checkbox",onchange:e=>{tmHide=e.target.checked;render()}});hideIn.checked=tmHide;
   const bar=el("div",{class:"tmbar"},
     el("span",{},"미연락 ",el("b",{class:"tmn"},todo.length+"명"),"  ·  O "+os.length+"  ·  X "+xs.length),
-    el("span",{class:"tmact"},el("label",{class:"chk",style:"font-size:13px"},hideIn," 연락한 사람 숨기기"),copyBtn,outBtn));
-  const head=el("div",{class:"tmrow tmh"},el("span",{},"연락"),el("span",{},"성함"),el("span",{},"번호"),el("span",{},"만료"),el("span",{style:"text-align:center"},"재등록"));
-  const rows=(tmHide?todo:list).map(m=>{
+    el("span",{class:"tmact"},outBtn));
+  const head=el("div",{class:"tmrow tmh"},el("span",{},"성함"),el("span",{},"번호"),el("span",{},"만료"),el("span",{style:"text-align:center"},"TM"),el("span",{style:"text-align:center"},"재등록"));
+  const rows=list.map(m=>{
     const d=-daysLeft(endOf(m)),digits=(m.phone||"").replace(/\D/g,"");
-    const cb=el("input",{type:"checkbox",class:"tmcb","aria-label":m.name+" 연락 완료",onchange:()=>tmSave(m,cb.checked?{tm_at:new Date().toISOString()}:{tm_at:null,tm_by:null})});
-    cb.checked=!!m.tm_at;
+    const tmb=el("button",{type:"button",class:"tmv","aria-pressed":String(!!m.tm_at),"aria-label":m.name+" TM 연락 완료",title:"연락했으면 누르세요",
+      onclick:()=>tmSave(m,m.tm_at?{tm_at:null,tm_by:null}:{tm_at:new Date().toISOString()})},"✓");
     const ox=v=>el("button",{type:"button",class:"oxb "+(v==="O"?"o":"x"),"aria-pressed":String(m.tm_by===v),"aria-label":m.name+" 재등록 "+v,
       onclick:()=>tmSave(m,m.tm_by===v?{tm_by:null}:{tm_by:v,tm_at:m.tm_at||new Date().toISOString()})},v==="O"?"O":"X");
     return el("div",{class:"tmrow"+(m.tm_at?" done":"")+(m.tm_by==="X"?" isx":"")},
-      el("label",{class:"tmck"},cb),
       el("span",{class:"tmname"},el("span",{class:"tnm"},m.name)),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
       el("span",{class:"tmd"},d+"일 지남"),
+      el("span",{class:"tmvw"},tmb),
       el("span",{class:"oxw"},ox("O"),ox("X")));
   });
   box.classList.add("tm");
@@ -797,7 +793,7 @@ function render(){
     &&(mfilter==="all"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
-  $("msub").textContent=mfilter==="ended"?"연락한 회원은 왼쪽 칸에 체크하고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 연장·수정할 수 있어요.";
+  $("msub").textContent=mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 연장·수정할 수 있어요.";
   const shown=mfilter==="ended"?renderTM(list,box):(list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
