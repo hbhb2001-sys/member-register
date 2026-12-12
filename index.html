@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>회원 등록</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#eef1ee;--panel:#fff;--ink:#1b2a2f;--mute:#66767b;--line:#d9e0dc;--acc:#0f6b6b;--on:#fff;--soft:#dcefee;--warn:#fff2b3;--bad:#ffd2d2;--end:#e6e6e6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121a1c;--panel:#1b2629;--ink:#e8efee;--mute:#93a5a9;--line:#2e3c40;--acc:#4fc3bd;--on:#0b1416;--soft:#1f3a3b;--warn:#4a4217;--bad:#4d2323;--end:#2a3235;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 12px}
+button,input,select{font:inherit;color:inherit}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
+.btn{border:0;background:var(--acc);color:var(--on);padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.sm{padding:5px 10px;font-size:13px}.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500}
+.reg{display:grid;grid-template-columns:150px 1fr;gap:16px}
+@media(max-width:600px){.reg{grid-template-columns:1fr}}
+.shot{width:150px;height:190px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px;cursor:pointer;overflow:hidden;background:var(--bg);padding:0}
+.shot img{width:100%;height:100%;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:74px 1fr;gap:12px;background:var(--panel)}
+.card img,.ph{width:74px;height:92px;object-fit:cover;border-radius:6px;background:var(--bg)}
+.card b{font-size:16px}.card small{color:var(--mute)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;margin-left:4px;background:var(--soft)}
+.tag.warn{background:var(--warn)}.tag.bad{background:var(--bad)}.tag.end{background:var(--end)}
+.line{font-size:14px;margin-top:4px}
+.ext{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.card.edit{grid-column:1/-1;grid-template-columns:1fr}.card.edit h3{margin:0 0 4px;font-size:16px}
+.ext select{width:auto;padding:4px 6px;font-size:13px}
+.msg{font-size:14px;color:var(--mute);min-height:20px;margin-top:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.top input{max-width:240px}
+.login{max-width:360px;margin:40px auto;display:grid;gap:10px}
+a{color:var(--acc)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>회원 등록</h1><span class="ext"><span class="msg" id="status">연결 중…</span><button class="btn sm ghost" id="logout" hidden>로그아웃</button></span></div>
+
+  <form class="panel login" id="loginbox" hidden>
+    <h2>직원 로그인</h2>
+    <div><label for="email">이메일</label><input id="email" type="email" autocomplete="username" required></div>
+    <div><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <button class="btn" id="loginbtn">로그인</button>
+    <p class="msg" id="loginmsg"></p>
+  </form>
+
+  <div id="app" hidden style="display:grid;gap:16px">
+  <section class="panel">
+    <h2>새 회원 등록</h2>
+    <div class="reg">
+      <div><button type="button" class="shot" id="shot" aria-label="사진 촬영 또는 선택">사진 찍기<br>(눌러서 촬영)</button>
+      <input type="file" id="file" accept="image/*" capture="user" hidden></div>
+      <div class="grid">
+        <div><label for="name">이름</label><input id="name" autocomplete="off"></div>
+        <div><label for="phone">휴대폰 번호 (선택)</label><input id="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="off"></div>
+        <div><label for="cbtn">계약서 사진 (선택)</label><button type="button" class="btn ghost" id="cbtn">계약서 촬영/선택</button><input type="file" id="cfile" accept="image/*" capture="environment" hidden><span class="msg" id="cname"></span></div>
+        <div><label for="start">시작일</label><input id="start" type="date"></div>
+        <div><label for="gym">헬스 (개월)</label><select id="gym"></select></div>
+        <div><label for="locker">락카 (개월)</label><select id="locker"></select></div>
+        <div><label for="staff">접수자</label><input id="staff" autocomplete="off"></div>
+      </div>
+    </div>
+    <p class="msg" id="regmsg"></p>
+    <button class="btn" id="save">등록하기</button>
+  </section>
+  <section class="panel">
+    <div class="top"><h2>회원 목록 (만료 임박순)</h2><input id="q" placeholder="이름 검색" aria-label="이름 검색"></div>
+    <div class="cards" id="cards"></div>
+    <p class="msg" id="empty"></p>
+  </section>
+  </div>
+</div>
+<script>
+// ── Supabase 연결 정보 (공개 키는 브라우저에 노출되어도 되는 키입니다. secret 키는 절대 넣지 마세요) ──
+const SUPABASE_URL="https://swlxlxgerjryqtipbxaz.supabase.co";
+const SUPABASE_KEY="sb_publishable_w9ogS-aXsXFkqgyYvuhoXQ_vctPBEgQ";
+const BUCKET="member-files";
+
+if(!window.supabase){document.getElementById("status").textContent="Supabase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";throw new Error("supabase-js not loaded")}
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){if(a==="class")e.className=p[a];else if(a.startsWith("on"))e.addEventListener(a.slice(2),p[a]);else e.setAttribute(a,p[a])}k.flat().forEach(c=>e.append(c));return e};
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addMonths=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return iso(d)};
+const daysLeft=s=>Math.round((parse(s)-parse(iso(new Date())))/864e5);
+const fmtPhone=v=>{const d=v.replace(/\D/g,"").slice(0,11);return d.length>7?d.slice(0,3)+"-"+d.slice(3,d.length-4)+"-"+d.slice(-4):d.length>3?d.slice(0,3)+"-"+d.slice(3):d};
+const errText=e=>(e&&e.message)||"다시 시도해 주세요.";
+let members=[],urls={},photo=null,contract=null,editing=null,channel=null;
+
+$("start").value=iso(new Date());
+for(const id of["gym","locker"]){const s=$(id);[0,1,2,3,4,5,6,9,12].forEach(n=>s.append(el("option",{value:n},n===0?"없음":n+"개월")));s.value=id==="gym"?"3":"0"}
+try{$("staff").value=localStorage.getItem("staff")||""}catch(e){}
+
+async function shrink(f,max,q){const b=await createImageBitmap(f);const s=Math.min(1,max/Math.max(b.width,b.height));const c=document.createElement("canvas");c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",q))}
+async function upload(blob,kind){
+  const path=kind+"/"+crypto.randomUUID()+".jpg";
+  const {error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg"});
+  if(error)throw error;return path;
+}
+async function removeFiles(paths){paths=paths.filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths)}
+
+// ── 로그인 ──
+$("loginbox").onsubmit=async e=>{
+  e.preventDefault();$("loginbtn").disabled=true;$("loginmsg").textContent="로그인 중…";
+  const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("pw").value});
+  $("loginbtn").disabled=false;
+  $("loginmsg").textContent=error?"로그인하지 못했어요: "+(error.message==="Invalid login credentials"?"이메일 또는 비밀번호가 맞지 않아요.":error.message):"";
+  $("pw").value="";
+};
+$("logout").onclick=()=>sb.auth.signOut();
+sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>showFor(session),0)});
+let shownUser=undefined;
+function showFor(session){
+  const uid=session?session.user.id:null;if(uid===shownUser)return;shownUser=uid;
+  $("loginbox").hidden=!!session;$("app").hidden=!session;$("logout").hidden=!session;
+  if(channel){sb.removeChannel(channel);channel=null}
+  if(!session){members=[];urls={};$("cards").replaceChildren();$("status").textContent="로그인이 필요해요.";return}
+  $("status").textContent=session.user.email+" 연결됨";
+  load();
+  channel=sb.channel("members-live").on("postgres_changes",{event:"*",schema:"public",table:"members"},()=>load()).subscribe();
+}
+
+// ── 데이터 ──
+async function load(){
+  const {data,error}=await sb.from("members").select("*");
+  if(error){$("status").textContent="목록을 불러오지 못했어요: "+error.message;return}
+  members=data;
+  const need=[...new Set(data.flatMap(m=>[m.photo,m.contract]).filter(p=>p&&!urls[p]))];
+  if(need.length){
+    const {data:s}=await sb.storage.from(BUCKET).createSignedUrls(need,60*60*6);
+    (s||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl});
+  }
+  if(!editing)render();
+}
+
+$("shot").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{photo=await shrink(f,520,.82);$("shot").replaceChildren(el("img",{src:URL.createObjectURL(photo),alt:"촬영한 사진"}))}
+  catch(err){$("regmsg").textContent="사진을 읽지 못했어요. 다시 찍어 주세요."}
+};
+$("phone").oninput=e=>{e.target.value=fmtPhone(e.target.value)};
+$("cbtn").onclick=()=>$("cfile").click();
+$("cfile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{contract=await shrink(f,1600,.85);$("cname").textContent=" 계약서 사진 선택됨"}
+  catch(err){$("regmsg").textContent="계약서 사진을 읽지 못했어요. 다시 찍어 주세요."}
+};
+$("save").onclick=async()=>{
+  const m=$("regmsg"),name=$("name").value.trim();
+  if(!name){m.textContent="이름을 입력해 주세요.";return}
+  const g=+$("gym").value,l=+$("locker").value,st=$("start").value;
+  if(!g&&!l){m.textContent="헬스나 락카 중 하나는 선택해 주세요.";return}
+  const pd=$("phone").value.replace(/\D/g,"");
+  if(pd&&(pd.length<10||pd.length>11)){m.textContent="휴대폰 번호는 숫자 10~11자리로 입력해 주세요.";return}
+  if(!st){m.textContent="시작일을 선택해 주세요.";return}
+  $("save").disabled=true;m.textContent="저장 중…";
+  let pid=null,cid=null;
+  try{
+    if(photo)pid=await upload(photo,"photo");
+    if(contract)cid=await upload(contract,"contract");
+    const rec={name,phone:$("phone").value.trim()||null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
+      gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(st,l):null,locker_months:l,locker_start:l?st:null};
+    const {error}=await sb.from("members").insert(rec);if(error)throw error;
+    try{localStorage.setItem("staff",rec.staff||"")}catch(e){}
+    m.textContent=name+" 님 등록 완료";
+    $("name").value="";$("phone").value="";photo=null;contract=null;$("file").value="";$("cfile").value="";$("cname").textContent="";$("shot").replaceChildren("사진 찍기",el("br"),"(눌러서 촬영)");
+    load();
+  }catch(err){await removeFiles([pid,cid]).catch(()=>{});m.textContent="저장하지 못했어요: "+errText(err)}
+  $("save").disabled=false;
+};
+
+function badge(end){
+  if(!end)return null;const d=daysLeft(end);
+  const t=d<0?"종료 "+(-d)+"일 지남":d===0?"오늘 종료":d+"일 남음";
+  return el("span",{class:"tag "+(d<0?"end":d<=7?"bad":d<=30?"warn":"")},t);
+}
+async function extend(m,type,n){
+  const f=type+"_end",mo=type+"_months";
+  const base=m[f]&&daysLeft(m[f])>=0?m[f]:iso(new Date());
+  const {error}=await sb.from("members").update({[f]:addMonths(base,n),[mo]:(m[mo]||0)+n}).eq("id",m.id);
+  if(error)alert("연장하지 못했어요: "+error.message);else load();
+}
+function card(m){
+  if(editing===m.id)return editCard(m);
+  const sel=el("select",{"aria-label":"연장 개월"});[1,2,3,6,12].forEach(n=>sel.append(el("option",{value:n},n+"개월")));
+  const ty=el("select",{"aria-label":"연장 종류"},el("option",{value:"gym"},"헬스"),el("option",{value:"locker"},"락카"));
+  let armed=false;
+  const del=el("button",{class:"btn sm ghost",onclick:async()=>{
+    if(!armed){armed=true;del.textContent="한 번 더 누르면 삭제";setTimeout(()=>{armed=false;del.textContent="삭제"},3000);return}
+    const {error}=await sb.from("members").delete().eq("id",m.id);
+    if(error){alert("삭제하지 못했어요: "+error.message);return}
+    await removeFiles([m.photo,m.contract]).catch(()=>{});load();
+  }},"삭제");
+  const body=el("div",{},
+    el("b",{},m.name),m.phone?el("small",{}," ("+m.phone+")"):"",
+    m.gym_end?el("div",{class:"line"},"헬스 "+m.gym_end+" 까지",badge(m.gym_end)):"",
+    m.locker_end?el("div",{class:"line"},"락카 "+m.locker_end+" 까지",badge(m.locker_end)):"",
+    m.staff?el("small",{},"접수 "+m.staff):"",
+    m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
+    el("div",{class:"ext"},ty,sel,el("button",{class:"btn sm",onclick:()=>extend(m,ty.value,+sel.value)},"연장"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
+  return el("div",{class:"card"},m.photo&&urls[m.photo]?el("img",{src:urls[m.photo],alt:m.name+" 사진"}):el("div",{class:"ph"}),body);
+}
+function editCard(m){
+  let np=null,nc=null;
+  const fld=(t,i)=>el("div",{},el("label",{},t),i);
+  const name=el("input",{value:m.name||""}),staff=el("input",{value:m.staff||""});
+  const phone=el("input",{type:"tel",inputmode:"numeric",maxlength:"13",placeholder:"010-0000-0000",value:m.phone||""});
+  phone.addEventListener("input",()=>{phone.value=fmtPhone(phone.value)});
+  const gym=el("input",{type:"date",value:m.gym_end||""}),lock=el("input",{type:"date",value:m.locker_end||""});
+  const pn=el("span",{class:"msg"},m.photo?" 현재 사진 있음":" 사진 없음"),cn=el("span",{class:"msg"},m.contract?" 현재 계약서 있음":" 계약서 없음");
+  const pf=el("input",{type:"file",accept:"image/*",capture:"user",hidden:"",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{np=await shrink(f,520,.82);pn.textContent=" 새 사진 선택됨"}catch(x){pn.textContent=" 사진을 읽지 못했어요"}}});
+  const cf=el("input",{type:"file",accept:"image/*",capture:"environment",hidden:"",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{nc=await shrink(f,1600,.85);cn.textContent=" 새 계약서 선택됨"}catch(x){cn.textContent=" 사진을 읽지 못했어요"}}});
+  const msg=el("p",{class:"msg"});
+  const save=el("button",{class:"btn",onclick:async()=>{
+    const n=name.value.trim();if(!n){msg.textContent="이름을 입력해 주세요.";return}
+    const pd=phone.value.replace(/\D/g,"");if(pd&&(pd.length<10||pd.length>11)){msg.textContent="휴대폰 번호는 숫자 10~11자리로 입력해 주세요.";return}
+    if(!gym.value&&!lock.value){msg.textContent="헬스나 락카 종료일 중 하나는 있어야 해요.";return}
+    save.disabled=true;msg.textContent="저장 중…";
+    let up=null,uc=null;
+    try{
+      const u={name:n,phone:phone.value.trim()||null,staff:staff.value.trim()||null,gym_end:gym.value||null,locker_end:lock.value||null};
+      if(np)u.photo=up=await upload(np,"photo");
+      if(nc)u.contract=uc=await upload(nc,"contract");
+      const {error}=await sb.from("members").update(u).eq("id",m.id);if(error)throw error;
+      await removeFiles([up&&m.photo,uc&&m.contract]).catch(()=>{});
+      editing=null;load();
+    }catch(err){await removeFiles([up,uc]).catch(()=>{});msg.textContent="저장하지 못했어요: "+errText(err);save.disabled=false}
+  }},"저장");
+  const cancel=el("button",{class:"btn ghost",onclick:()=>{editing=null;render()}},"취소");
+  return el("div",{class:"card edit"},el("h3",{},m.name+" 정보 수정"),
+    el("div",{class:"grid"},fld("이름",name),fld("휴대폰 번호",phone),fld("접수자",staff),fld("헬스 종료일",gym),fld("락카 종료일",lock)),
+    el("div",{},el("button",{type:"button",class:"btn sm ghost",onclick:()=>pf.click()},"얼굴 사진 바꾸기"),pn,pf),
+    el("div",{},el("button",{type:"button",class:"btn sm ghost",onclick:()=>cf.click()},"계약서 사진 올리기/바꾸기"),cn,cf),
+    msg,el("div",{class:"ext"},save,cancel));
+}
+function render(){
+  const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
+  const key=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return up.length?Math.min(...up):1e6-Math.max(...ends,-1e5)};
+  const list=members.filter(m=>!q||m.name.includes(q)).sort((a,b)=>key(a)-key(b));
+  list.forEach(m=>box.append(card(m)));
+  $("empty").textContent=list.length?"":members.length?"검색 결과가 없어요.":"아직 등록된 회원이 없어요. 위에서 첫 회원을 등록해 보세요.";
+}
+$("q").oninput=render;
+sb.auth.getSession().then(({data})=>showFor(data.session));
+</script>
+</body>
+</html>
