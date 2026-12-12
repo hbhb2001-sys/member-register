@@ -727,16 +727,15 @@ function card(m){
   const gp=curPeriod(m,"gym"),lp=curPeriod(m,"locker");
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
   // 헬스 + 락카를 한 묶음으로: 이름 옆 네모 하나, 종료일이 같으면 남은 기간도 한 줄
-  const g=gp.cur,k=lp.cur,lkName="락카"+(m.locker_no?" "+m.locker_no+"번":"");
-  const boxTxt=g&&k?(g.m&&g.m===k.m?"헬스+락카 "+g.m+"개월":"헬스"+(g.m?" "+g.m+"개월":"")+" + 락카"+(k.m?" "+k.m+"개월":""))
+  const g=gp.cur,k=lp.cur,lkName="락카"+(m.locker_no?"("+m.locker_no+"번)":"");
+  const boxTxt=g&&k?(g.m&&g.m===k.m?"헬스+"+lkName+" "+g.m+"개월":"헬스"+(g.m?" "+g.m+"개월":"")+" + "+lkName+(k.m?" "+k.m+"개월":""))
     :g?"헬스"+(g.m?" "+g.m+"개월":""):k?lkName+(k.m?" "+k.m+"개월":""):"";
   // 남은 기간 줄: 한 줄이면 종류 이름 생략(이름 옆 네모에 이미 있음), 헬스·락카 종료일이 다를 때만 이름 표시
   const urow=(label,p)=>el("div",{class:"mrow"},label?el("span",{class:"lbl"},label):"",badge(p.e),el("span",{class:"until"},"~ "+p.e+" 까지"));
   const two=g&&k&&g.e!==k.e;
   const rows=two?[urow("헬스",g),urow(lkName,k)]:[urow("",g||k)].filter(()=>g||k);
-  const boxFull=boxTxt&&g&&k&&!two&&m.locker_no?boxTxt+" · "+m.locker_no+"번":boxTxt;
   const body=el("div",{},
-    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxFull):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
+    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
     ...rows,
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
