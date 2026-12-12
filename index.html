@@ -192,11 +192,11 @@ a{color:var(--acc)}
 <div class="wrap">
   <form class="panel login" id="loginbox" hidden>
     <div class="lg"><img src="logo.png" alt="JSPT Personal Training Studio"><h2>직원 로그인</h2><p>JSPT 회원 관리 시스템</p></div>
-    <div><label for="email">이메일</label><input id="email" type="email" autocomplete="username" required></div>
+    <div><label for="email">아이디</label><input id="email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: jspt3" required></div>
     <div><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required></div>
     <div class="keeprow">
       <label class="chk"><input type="checkbox" id="keep" checked> 로그인 상태 유지</label>
-      <label class="chk"><input type="checkbox" id="saveEmail" checked> 이메일 저장</label>
+      <label class="chk"><input type="checkbox" id="saveEmail" checked> 아이디 저장</label>
     </div>
     <p class="msg" style="margin:-6px 0 0;font-size:12px">공용 PC에서는 '로그인 상태 유지'를 끄세요. 끄면 브라우저를 닫을 때 로그아웃돼요.</p>
     <button class="btn block" id="loginbtn">로그인</button>
@@ -340,6 +340,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventLis
 const SUPABASE_URL="https://swlxlxgerjryqtipbxaz.supabase.co";
 const SUPABASE_KEY="sb_publishable_w9ogS-aXsXFkqgyYvuhoXQ_vctPBEgQ";
 const BUCKET="member-files";
+const ID_DOMAIN="jspt.app"; // 아이디 로그인용. Supabase 계정은 '아이디@jspt.app' 으로 만듭니다
 
 if(!window.supabase){document.getElementById("status").textContent="Supabase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";throw new Error("supabase-js not loaded")}
 // 로그인 상태 유지: 체크하면 브라우저를 닫아도 유지(localStorage), 끄면 창을 닫을 때 로그아웃(sessionStorage)
@@ -390,9 +391,11 @@ $("loginbox").onsubmit=async e=>{
   const email=$("email").value.trim();
   if($("saveEmail").checked){ls(()=>{localStorage.setItem("jspt-email",email);localStorage.removeItem("jspt-email-off")})}
   else ls(()=>{localStorage.removeItem("jspt-email");localStorage.setItem("jspt-email-off","1")});
-  const {error}=await sb.auth.signInWithPassword({email,password:$("pw").value});
+  // 아이디만 입력하면 내부 로그인용 이메일로 바꿈 (예: jspt3 → jspt3@jspt.app). '@'가 있으면 이메일 그대로 사용
+  const loginEmail=email.includes("@")?email:email.toLowerCase()+"@"+ID_DOMAIN;
+  const {error}=await sb.auth.signInWithPassword({email:loginEmail,password:$("pw").value});
   $("loginbtn").disabled=false;
-  $("loginmsg").textContent=error?"로그인하지 못했어요: "+(error.message==="Invalid login credentials"?"이메일 또는 비밀번호가 맞지 않아요.":error.message):"";
+  $("loginmsg").textContent=error?"로그인하지 못했어요: "+(error.message==="Invalid login credentials"?"아이디 또는 비밀번호가 맞지 않아요.":error.message):"";
   $("pw").value="";
 };
 $("logout").onclick=()=>sb.auth.signOut();
@@ -403,7 +406,7 @@ function showFor(session){
   $("loginbox").hidden=!!session;$("app").hidden=!session;$("logout").hidden=!session;
   if(channel){sb.removeChannel(channel);channel=null}
   if(!session){members=[];payments=[];lockers=[];urls={};$("cards").replaceChildren();$("lgrid").replaceChildren();$("status").textContent="로그인이 필요해요.";return}
-  $("status").textContent=session.user.email+" 연결됨";
+  $("status").textContent=(session.user.email||"").replace("@"+ID_DOMAIN,"")+" 연결됨";
   load();
   let t=null;const later=()=>{clearTimeout(t);t=setTimeout(load,300)};
   channel=sb.channel("jspt-live")
