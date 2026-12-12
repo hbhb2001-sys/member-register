@@ -83,6 +83,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .mbox{display:inline-block;border:1.5px solid var(--acc);color:var(--acc);background:#fff;border-radius:6px;padding:2px 9px;font-size:13.5px;font-weight:800;letter-spacing:-.2px}
 .mbox.nm{margin-left:7px;vertical-align:2px;font-size:13px;padding:1px 8px}
 .lbl{font-size:13px;font-weight:700;color:var(--ink);min-width:28px}
+.nextp{font-size:12px;color:var(--acc);margin:0 0 4px 34px}
 .mbox.lkb{border-color:#8a8f98;color:#4a4f57}
 .until{font-size:12.5px;color:var(--mute)}
 .rt{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;background:#e8f1fd;color:#2d5fa8;vertical-align:2px}.rt.re{background:var(--soft);color:var(--acc)}
@@ -565,9 +566,12 @@ $("save").onclick=async()=>{
     if(photo)pid=await upload(photo,"photo");
     if(contract)cid=await upload(contract,"contract");
     const rec={name,phone:pd?fmtPhone(pd):null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
-      gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(lkBase,l):null,locker_months:l,locker_start:l?lkBase:null,reg_type:g?regT:null};
+      gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(lkBase,l):null,locker_months:l,locker_start:l?lkBase:null,reg_type:g?regT:null,
+      gym_periods:g?[{s:st,e:addMonths(st,g),m:g}]:null,locker_periods:l?[{s:lkBase,e:addMonths(lkBase,l),m:l}]:null,
+      renew_count:g&&regT==="재등록"?prevRenew(name,pd)+1:0};
     const {data:ins,error}=await sb.from("members").insert(rec).select("id").single();
     if(error&&/reg_type/.test(error.message))throw new Error("신규/재등록 칸이 아직 없어요. Supabase에서 supabase-update-4.sql을 실행해 주세요.");
+    if(error&&/_periods|renew_count/.test(error.message))throw new Error(NEED5);
     if(error)throw error;
     let pmsg="",lmsg="";
     if(amt||memo){const {error:pe}=await sb.from("payments").insert({member_id:ins.id,name,kind:"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월"+(lkUsed?" 연장":""):""].filter(Boolean).join(" + ")+(memo?" · 메모: "+memo:""),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
@@ -595,12 +599,26 @@ function badge(end){
 // 결제 메모: 등록·연장은 " · 메모: …", 결제 추가(기타)는 메모 전체
 const memoOf=p=>p.kind==="기타"?(p.note||""):((p.note||"").split(" · 메모: ")[1]||"");
 const lastMemo=ps=>{const p=[...ps].sort((a,b)=>(b.created_at||b.paid_on).localeCompare(a.created_at||a.paid_on)).find(memoOf);return p?memoOf(p):""};
+// ── 이용 기간: 연장해도 개월을 합치지 않고 다음 기간으로 이어 붙임 [{s:시작,e:종료,m:개월}] ──
+const NEED5="기간 기록 칸이 아직 없어요. Supabase에서 supabase-update-5.sql을 실행해 주세요.";
+function periodsOf(m,t){const p=m[t+"_periods"];if(Array.isArray(p)&&p.length)return p;const e=m[t+"_end"];return e?[{s:m[t+"_start"]||null,e,m:m[t+"_months"]||0}]:[]}
+function curPeriod(m,t){ // 오늘 쓰고 있는 기간 + 그 뒤에 예약된 기간
+  const ps=periodsOf(m,t),d=today();if(!ps.length)return{cur:null,next:[]};
+  let k=ps.findIndex(p=>p.e>=d&&(!p.s||p.s<=d));
+  if(k<0)k=ps[0].s&&ps[0].s>d?0:ps.length-1;
+  return{cur:ps[k],next:ps.slice(k+1)};
+}
+function addPeriod(m,t,base,n){const ps=periodsOf(m,t).filter(p=>p.e>=today());return [...ps.slice(-11),{s:base,e:addMonths(base,n),m:n}]}
+// 재등록 횟수: 이름(+번호)이 같은 예전 회원 카드 중 가장 큰 값
+function prevRenew(name,pd){const same=members.filter(x=>x.name.trim()===name&&(!pd||!x.phone||x.phone.replace(/\D/g,"")===pd));return same.length?Math.max(...same.map(x=>x.renew_count||(x.reg_type==="재등록"?1:0))):0}
 async function extend(m,type,n,amt,method,memo){
   if(amt&&!method){alert("결제 방법(현금/카드)을 선택해 주세요.");return}
   const f=type+"_end",mo=type+"_months";
   const base=m[f]&&daysLeft(m[f])>=0?m[f]:iso(new Date());
-  const {error}=await sb.from("members").update({[f]:addMonths(base,n),[mo]:(m[mo]||0)+n}).eq("id",m.id);
-  if(error){alert("연장하지 못했어요: "+error.message);return}
+  const up={[f]:addMonths(base,n),[mo]:n,[type+"_periods"]:addPeriod(m,type,base,n)};
+  if(type==="gym")up.renew_count=(m.renew_count||0)+1;
+  const {error}=await sb.from("members").update(up).eq("id",m.id);
+  if(error){alert(/_periods|renew_count/.test(error.message)?NEED5:"연장하지 못했어요: "+error.message);return}
   const lr=type==="locker"&&m.locker_no?lkByNo(m.locker_no):null;
   if(lr&&lr.name===m.name) // 연결된 락카 장부도 같이 연장
     await sb.from("lockers").update({reg_date:today(),months:n,start_date:base,end_date:addMonths(base,n),updated_at:new Date().toISOString()}).eq("locker_no",m.locker_no);
@@ -608,6 +626,8 @@ async function extend(m,type,n,amt,method,memo){
     if(pe)alert("연장은 됐지만 결제 금액은 저장하지 못했어요: "+pe.message)}
   load();
 }
+// 신규 / 재등록 N회 표시
+function rtag(m){const n=m.renew_count||0;if(n>0)return el("span",{class:"rt re"},"재등록 "+n+"회");return m.reg_type?el("span",{class:"rt"+(m.reg_type==="재등록"?" re":"")},m.reg_type):""}
 function card(m){
   if(editing===m.id)return editCard(m);
   const sel=el("select",{"aria-label":"연장 개월"});[1,2,3,6,12].forEach(n=>sel.append(el("option",{value:n},n+"개월")));
@@ -622,11 +642,14 @@ function card(m){
   const amt=el("input",{class:"amt won",inputmode:"numeric",placeholder:"금액(원)","aria-label":"연장 결제 금액"});
   const meth=el("select",{"aria-label":"연장 결제 방법"},el("option",{value:""},"결제"),el("option",{},"현금"),el("option",{},"카드"));
   const xmemo=el("input",{placeholder:"결제 메모",style:"flex:1 1 120px;min-width:0;max-width:100%","aria-label":"연장 결제 메모"});
+  const gp=curPeriod(m,"gym"),lp=curPeriod(m,"locker");
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
   const body=el("div",{},
-    el("b",{},m.name),m.gym_end?el("span",{class:"mbox nm"},"헬스"+(m.gym_months?" "+m.gym_months+"개월":"")):"",m.reg_type?el("span",{class:"rt"+(m.reg_type==="재등록"?" re":"")},m.reg_type):"",m.phone?el("small",{}," ("+m.phone+")"):"",
-    m.gym_end?el("div",{class:"mrow"},el("span",{class:"lbl"},"헬스"),badge(m.gym_end),el("span",{class:"until"},"~ "+m.gym_end+" 까지")):"",
-    m.locker_end?el("div",{class:"mrow"},el("span",{class:"mbox lkb"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+(m.locker_months?" · "+m.locker_months+"개월":"")),badge(m.locker_end),el("span",{class:"until"},"~ "+m.locker_end+" 까지")):"",
+    el("b",{},m.name),gp.cur?el("span",{class:"mbox nm"},"헬스"+(gp.cur.m?" "+gp.cur.m+"개월":"")):"",rtag(m),m.phone?el("small",{}," ("+m.phone+")"):"",
+    gp.cur?el("div",{class:"mrow"},el("span",{class:"lbl"},"헬스"),badge(gp.cur.e),el("span",{class:"until"},"~ "+gp.cur.e+" 까지")):"",
+    ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
+    lp.cur?el("div",{class:"mrow"},el("span",{class:"mbox lkb"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+(lp.cur.m?" · "+lp.cur.m+"개월":"")),badge(lp.cur.e),el("span",{class:"until"},"~ "+lp.cur.e+" 까지")):"",
+    ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
     m.staff?el("small",{},"접수 "+m.staff):"",
@@ -657,6 +680,8 @@ function editCard(m){
     let up=null,uc=null;
     try{
       const u={name:n,phone:phone.value.trim()||null,staff:staff.value.trim()||null,gym_end:gym.value||null,locker_end:lock.value||null,reg_type:rtype.value||null};
+      for(const [t,v] of [["gym",u.gym_end],["locker",u.locker_end]]) // 종료일을 직접 고치면 마지막 기간도 맞춤
+        if(Array.isArray(m[t+"_periods"])&&v!==m[t+"_end"])u[t+"_periods"]=v?m[t+"_periods"].map((p,i,a)=>i===a.length-1?{...p,e:v}:p):null;
       if(np)u.photo=up=await upload(np,"photo");
       if(nc)u.contract=uc=await upload(nc,"contract");
       const {error}=await sb.from("members").update(u).eq("id",m.id);if(error)throw error;
@@ -797,7 +822,8 @@ $("lk-ext").onclick=async()=>{
   $("lk-ext").disabled=false;
   if(error){msg.textContent="연장하지 못했어요: "+error.message;return}
   const lm=members.find(x=>x.locker_no===curNo&&x.name===r.name); // 연결된 회원 카드의 락카 종료일도 맞춤
-  if(lm)await sb.from("members").update({locker_end:newEnd,locker_months:(lm.locker_months||0)+n}).eq("id",lm.id);
+  if(lm){const {error:me}=await sb.from("members").update({locker_end:newEnd,locker_months:n,locker_periods:addPeriod(lm,"locker",base,n)}).eq("id",lm.id);
+    if(me&&/_periods/.test(me.message))await sb.from("members").update({locker_end:newEnd,locker_months:n}).eq("id",lm.id)}
   const extra=await lkPay("락카 연장",r.name,n,a,staff,meth);
   if(extra){msg.textContent="연장됐어요"+extra;load();return}
   $("lkdlg").close();load();
