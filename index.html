@@ -76,6 +76,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .paym button{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:8px;font-size:13.5px;cursor:pointer}
 .paym button[aria-pressed="true"]{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:700;box-shadow:inset 0 0 0 1px var(--acc)}
 .mtag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:5px;background:#eef2ff;color:#3b4fa8}.mtag.cash{background:#e8f5ee;color:#2f7d5b}
+.pmemo{font-size:12.5px;color:var(--ink);background:var(--soft);border-radius:8px;padding:5px 9px;margin-top:5px;white-space:pre-wrap;word-break:break-all}
 .rt{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;background:#e8f1fd;color:#2d5fa8;vertical-align:2px}.rt.re{background:var(--soft);color:var(--acc)}
 .ssplit{font-size:11.5px;color:var(--mute);margin-top:1px}
 .chip{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:7px 4px;font-size:13px;cursor:pointer;transition:all .12s}
@@ -258,6 +259,7 @@ a{color:var(--acc)}
           <div class="paym" id="payMethod" role="group" aria-label="결제 방법"><button type="button" data-v="현금" aria-pressed="false">💵 현금</button><button type="button" data-v="카드" aria-pressed="false">💳 카드</button></div></div>
         <div><label for="staff">접수자</label><input id="staff" placeholder="담당 직원" autocomplete="off"></div>
       </div>
+      <div style="margin-top:12px"><label for="payMemo">결제 메모 <span class="opt" style="font-weight:400;color:var(--mute)">(선택)</span></label><textarea id="payMemo" rows="2" placeholder="예: PT 10회 포함, 할부 3개월, 잔금 10만원 다음 주 입금 예정"></textarea></div>
     </div>
     <div class="sec">
       <div class="sh"><span><span class="n">5</span>회원 계약서 사진 <span class="opt">(선택)</span></span><span class="opt" id="cname"></span></div>
@@ -513,6 +515,7 @@ function resetForm(keepMsg){
   $("name").value="";$("phone").value="";$("amount").value="";photo=null;contract=null;
   ["file","file2","cfile","cfile2"].forEach(i=>$(i).value="");$("cname").textContent="";shotEmpty();
   $("start").value=today();syncGym(3);syncLocker(0);if(!keepMsg)$("regmsg").textContent="";
+  $("payMemo").value="";
   payM=null;[...$("payMethod").children].forEach(x=>x.setAttribute("aria-pressed","false"));
   regT=null;[...$("regType").children].forEach(x=>x.setAttribute("aria-pressed","false"));
 }
@@ -530,6 +533,7 @@ $("save").onclick=async()=>{
   if(!st){m.textContent="시작일을 선택해 주세요.";return}
   if(g&&!regT){m.textContent="헬스 이용권이 신규인지 재등록인지 선택해 주세요.";return}
   const amt=won($("amount").value);
+  const memo=$("payMemo").value.trim();
   if(amt&&!payM){m.textContent="결제 방법(현금/카드)을 선택해 주세요.";return}
   const lno=l?+$("lkNo").value:0;
   if(l&&!lno){m.textContent="빈 락카가 없어요. 락카 관리에서 칸을 추가하거나 비워 주세요.";return}
@@ -547,7 +551,7 @@ $("save").onclick=async()=>{
     if(error&&/reg_type/.test(error.message))throw new Error("신규/재등록 칸이 아직 없어요. Supabase에서 supabase-update-4.sql을 실행해 주세요.");
     if(error)throw error;
     let pmsg="",lmsg="";
-    if(amt){const {error:pe}=await sb.from("payments").insert({member_id:ins.id,name,kind:"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월"+(lkUsed?" 연장":""):""].filter(Boolean).join(" + "),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
+    if(amt||memo){const {error:pe}=await sb.from("payments").insert({member_id:ins.id,name,kind:"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월"+(lkUsed?" 연장":""):""].filter(Boolean).join(" + ")+(memo?" · 메모: "+memo:""),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
       if(pe)pmsg=" (결제 금액은 저장하지 못했어요: "+pe.message+")"}
     if(l){ // 락카 장부에 바로 배정
       const {error:le}=await sb.from("lockers").upsert({locker_no:lno,name,reg_date:today(),months:l,start_date:lkUsed&&lkOld.start_date&&lkBase!==st?lkOld.start_date:lkBase,end_date:rec.locker_end,note:lkUsed?(lkOld.note||"재등록 시 연장"):"회원 등록 시 배정",staff:rec.staff,amount:null,updated_at:new Date().toISOString()});
@@ -569,7 +573,10 @@ function badge(end){
   const t=d<0?"종료 "+(-d)+"일 지남":d===0?"오늘 종료":d+"일 남음";
   return el("span",{class:"tag "+(d<0?"end":d<=7?"bad":d<=30?"warn":"")},t);
 }
-async function extend(m,type,n,amt,method){
+// 결제 메모: 등록·연장은 " · 메모: …", 결제 추가(기타)는 메모 전체
+const memoOf=p=>p.kind==="기타"?(p.note||""):((p.note||"").split(" · 메모: ")[1]||"");
+const lastMemo=ps=>{const p=[...ps].sort((a,b)=>(b.created_at||b.paid_on).localeCompare(a.created_at||a.paid_on)).find(memoOf);return p?memoOf(p):""};
+async function extend(m,type,n,amt,method,memo){
   if(amt&&!method){alert("결제 방법(현금/카드)을 선택해 주세요.");return}
   const f=type+"_end",mo=type+"_months";
   const base=m[f]&&daysLeft(m[f])>=0?m[f]:iso(new Date());
@@ -578,7 +585,7 @@ async function extend(m,type,n,amt,method){
   const lr=type==="locker"&&m.locker_no?lkByNo(m.locker_no):null;
   if(lr&&lr.name===m.name) // 연결된 락카 장부도 같이 연장
     await sb.from("lockers").update({reg_date:today(),months:n,start_date:base,end_date:addMonths(base,n),updated_at:new Date().toISOString()}).eq("locker_no",m.locker_no);
-  if(amt){const {error:pe}=await sb.from("payments").insert({member_id:m.id,name:m.name,kind:"회원 연장",note:(type==="gym"?"헬스 ":"락카 "+(m.locker_no?m.locker_no+"번 ":""))+n+"개월",months:n,amount:amt,method,paid_on:today(),staff:getStaff()});
+  if(amt||memo){const {error:pe}=await sb.from("payments").insert({member_id:m.id,name:m.name,kind:"회원 연장",note:(type==="gym"?"헬스 ":"락카 "+(m.locker_no?m.locker_no+"번 ":""))+n+"개월"+(memo?" · 메모: "+memo:""),months:n,amount:amt,method,paid_on:today(),staff:getStaff()});
     if(pe)alert("연장은 됐지만 결제 금액은 저장하지 못했어요: "+pe.message)}
   load();
 }
@@ -595,15 +602,17 @@ function card(m){
   }},"삭제");
   const amt=el("input",{class:"amt won",inputmode:"numeric",placeholder:"금액(원)","aria-label":"연장 결제 금액"});
   const meth=el("select",{"aria-label":"연장 결제 방법"},el("option",{value:""},"결제"),el("option",{},"현금"),el("option",{},"카드"));
+  const xmemo=el("input",{placeholder:"결제 메모",style:"flex:1 1 120px;min-width:0;max-width:100%","aria-label":"연장 결제 메모"});
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
   const body=el("div",{},
     el("b",{},m.name),m.reg_type?el("span",{class:"rt"+(m.reg_type==="재등록"?" re":"")},m.reg_type):"",m.phone?el("small",{}," ("+m.phone+")"):"",
     m.gym_end?el("div",{class:"line"},"헬스 "+m.gym_end+" 까지",badge(m.gym_end)):"",
     m.locker_end?el("div",{class:"line"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+" "+m.locker_end+" 까지",badge(m.locker_end)):"",
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
+    lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
     m.staff?el("small",{},"접수 "+m.staff):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
-    el("div",{class:"ext"},ty,sel,amt,meth,el("button",{class:"btn sm",onclick:()=>extend(m,ty.value,+sel.value,won(amt.value),meth.value)},"연장"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
+    el("div",{class:"ext"},ty,sel,amt,meth,xmemo,el("button",{class:"btn sm",onclick:()=>extend(m,ty.value,+sel.value,won(amt.value),meth.value,xmemo.value.trim())},"연장"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
   const pic=m.photo&&urls[m.photo]
     ?el("button",{type:"button",class:"zoom","aria-label":m.name+" 사진 크게 보기",onclick:()=>{$("pimg").src=urls[m.photo];$("pimg").alt=m.name+" 사진";$("pname").textContent=m.name+(m.phone?" ("+m.phone+")":"");$("photodlg").showModal()}},el("img",{src:urls[m.photo],alt:m.name+" 사진"}))
     :el("div",{class:"ph"},icon("users"));
