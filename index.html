@@ -79,6 +79,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .pmemo{font-size:12.5px;color:var(--ink);background:var(--soft);border-radius:8px;padding:5px 9px;margin-top:5px;white-space:pre-wrap;word-break:break-all}
 #regmsg.err{color:#c0392b;background:#fdecea;border:1px solid #f5c2bc;border-radius:10px;padding:10px 12px;font-weight:700}
 .bad{border-color:#e74c3c!important;box-shadow:0 0 0 3px rgba(231,76,60,.18)!important;border-radius:10px}
+.mphone{font-size:13px;color:var(--mute);margin:3px 0 1px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.card>.ext{align-self:end}
 .mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 .mbox{display:inline-block;border:1.5px solid var(--acc);color:var(--acc);background:#fff;border-radius:6px;padding:2px 9px;font-size:13.5px;font-weight:800;letter-spacing:-.2px}
 .mbox.nm{margin-left:7px;vertical-align:2px;font-size:13px;padding:1px 8px}
@@ -149,7 +151,7 @@ body.lock{overflow:hidden}
 .emptybox b{color:var(--ink);font-size:14.5px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:12px}
 @media(min-width:1100px){.cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}}
-.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:start;align-content:start;background:#fff;transition:box-shadow .15s,border-color .15s}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;grid-template-rows:1fr auto;align-items:start;background:#fff;transition:box-shadow .15s,border-color .15s}
 .card:hover{box-shadow:var(--shadow);border-color:var(--line2)}
 .card img,.ph{width:64px;height:80px;object-fit:cover;border-radius:10px;background:var(--bg)}
 .ph{display:flex;align-items:center;justify-content:center;color:#c9bfa9}
@@ -336,7 +338,7 @@ a{color:var(--acc)}
       <button type="button" class="btn regopen" id="regopen"><svg class="i"><use href="#i-userplus"/></svg>신규 회원 등록</button>
     </div>
     <p class="msg okmsg" id="listmsg" hidden></p>
-    <p class="sub" id="msub">만료가 가까운 순서로 보여요. 카드에서 바로 연장·수정할 수 있어요.</p>
+    <p class="sub" id="msub">만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.</p>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="회원 이름, 전화번호 뒷자리로 검색" aria-label="회원 검색"></div>
     <div class="cards" id="cards"></div>
     <div class="emptybox" id="empty" hidden><div class="ci"><svg class="i"><use href="#i-userx"/></svg></div><b id="emptyt">등록된 회원이 없습니다.</b><span id="emptys">왼쪽에서 신규 회원을 등록해 주세요.</span></div>
@@ -720,14 +722,13 @@ function card(m){
   const gp=curPeriod(m,"gym"),lp=curPeriod(m,"locker");
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
   const body=el("div",{},
-    el("b",{},m.name),gp.cur?el("span",{class:"mbox nm"},"헬스"+(gp.cur.m?" "+gp.cur.m+"개월":"")):"",rtag(m),m.phone?el("small",{}," ("+m.phone+")"):"",
+    el("b",{},m.name),gp.cur?el("span",{class:"mbox nm"},"헬스"+(gp.cur.m?" "+gp.cur.m+"개월":"")):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
     gp.cur?el("div",{class:"mrow"},el("span",{class:"lbl"},"헬스"),badge(gp.cur.e),el("span",{class:"until"},"~ "+gp.cur.e+" 까지")):"",
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     lp.cur?el("div",{class:"mrow"},el("span",{class:"mbox lkb"},"락카"+(m.locker_no?" "+m.locker_no+"번":"")+(lp.cur.m?" · "+lp.cur.m+"개월":"")),badge(lp.cur.e),el("span",{class:"until"},"~ "+lp.cur.e+" 까지")):"",
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ps.length?el("div",{class:"paid"},"결제 합계 "+fmtWon(total)+(ps.length>1?" ("+ps.length+"회)":"")):"",
     lastMemo(ps)?el("div",{class:"pmemo"},"📝 "+lastMemo(ps)):"",
-    m.staff?el("small",{},"접수 "+m.staff):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
     el("div",{class:"ext"},el("button",{class:"btn sm",onclick:()=>openReg(m)},"재등록"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
   const pic=m.photo&&urls[m.photo]
@@ -850,7 +851,7 @@ function render(){
     &&(mfilter==="all"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
-  $("msub").textContent=mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 연장·수정할 수 있어요.";
+  $("msub").textContent=mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
   const shown=mfilter==="ended"?renderTM(list,box):(list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
