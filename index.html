@@ -17,9 +17,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",s
 .wrap>*,#app>*,.view>*,.split>*{min-width:0}
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
 button,input,select{font:inherit;color:inherit}
-input,select{width:100%;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+textarea{font:inherit;color:inherit;resize:vertical;min-height:72px;line-height:1.5}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
 input::placeholder{color:#b3ab9b}
-input:focus,select:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px rgba(201,162,79,.18)}
+.card .zoom{cursor:zoom-in;padding:0;border:0;background:none;border-radius:10px;display:block}
+.card .zoom img{transition:transform .15s}.card .zoom:hover img{transform:scale(1.04)}
+.pdlg{width:min(560px,94vw)}.pdlg form{padding:14px;gap:10px}
+.pdlg img{width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#111;display:block}
+.pcap{display:flex;align-items:center;justify-content:space-between;gap:10px}.pcap b{font-size:16px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px rgba(201,162,79,.18)}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 label{font-size:12.5px;color:var(--mute);display:block;margin-bottom:5px;font-weight:500}
 label .req{color:#c0392b}
@@ -289,10 +295,10 @@ a{color:var(--acc)}
       <div><label for="lk-months">개월</label><select id="lk-months"></select></div>
       <div><label for="lk-start">시작일</label><input id="lk-start" type="date"></div>
       <div><label for="lk-end">종료일</label><input id="lk-end" type="date"></div>
-      <div><label for="lk-note">연장 여부 / 메모</label><input id="lk-note" placeholder="예: 헬스권, 홀딩" autocomplete="off"></div>
       <div><label for="lk-staff">접수자</label><input id="lk-staff" autocomplete="off"></div>
       <div><label for="lk-amount">금액 (원)</label><input id="lk-amount" class="won" inputmode="numeric" placeholder="예: 15,000" autocomplete="off"></div>
       <div><label for="lk-method">결제 방법</label><select id="lk-method"><option value="">선택</option><option>현금</option><option>카드</option></select></div>
+      <div style="grid-column:1/-1"><label for="lk-note">연장 여부 / 메모</label><textarea id="lk-note" rows="3" placeholder="예: 헬스권, 홀딩, 회원님 요청 사항 등"></textarea></div>
     </div>
     <div id="lk-extbox" class="box ext" style="margin:0">
       <b style="font-size:14px">연장</b><select id="lk-extm" aria-label="연장 개월"></select><input id="lk-exta" class="amt won" inputmode="numeric" placeholder="금액(원)" aria-label="연장 금액"><select id="lk-extmeth" aria-label="연장 결제 방법"><option value="">결제 방법</option><option>현금</option><option>카드</option></select><button class="btn sm" type="button" id="lk-ext">연장하기</button>
@@ -303,6 +309,10 @@ a{color:var(--acc)}
       <button class="btn ghost" type="button" id="lk-clear">비우기</button>
       <button class="btn ghost" value="close" style="margin-left:auto">닫기</button>
     </div>
+  </form></dialog>
+  <dialog id="photodlg" class="pdlg"><form method="dialog">
+    <img id="pimg" alt="">
+    <div class="pcap"><b id="pname"></b><button class="btn ghost" value="close">닫기</button></div>
   </form></dialog>
   <p class="foot">© JSPT Personal Training Studio · 회원·락카 관리 시스템</p>
 </div>
@@ -530,7 +540,10 @@ function card(m){
     m.staff?el("small",{},"접수 "+m.staff):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
     el("div",{class:"ext"},ty,sel,amt,meth,el("button",{class:"btn sm",onclick:()=>extend(m,ty.value,+sel.value,won(amt.value),meth.value)},"연장"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
-  return el("div",{class:"card"},m.photo&&urls[m.photo]?el("img",{src:urls[m.photo],alt:m.name+" 사진"}):el("div",{class:"ph"},icon("users")),body);
+  const pic=m.photo&&urls[m.photo]
+    ?el("button",{type:"button",class:"zoom","aria-label":m.name+" 사진 크게 보기",onclick:()=>{$("pimg").src=urls[m.photo];$("pimg").alt=m.name+" 사진";$("pname").textContent=m.name+(m.phone?" ("+m.phone+")":"");$("photodlg").showModal()}},el("img",{src:urls[m.photo],alt:m.name+" 사진"}))
+    :el("div",{class:"ph"},icon("users"));
+  return el("div",{class:"card"},pic,body);
 }
 function editCard(m){
   let np=null,nc=null;
@@ -603,6 +616,7 @@ function render(){
   $("emptys").textContent=members.length?"검색어나 보기 조건을 바꿔 보세요.":"왼쪽에서 신규 회원을 등록해 주세요.";
 }
 $("q").oninput=render;
+$("photodlg").addEventListener("click",e=>{if(e.target===$("photodlg"))$("photodlg").close()}); // 바깥 누르면 닫힘
 
 // ── 락카 장부 ──
 const lkByNo=no=>lockers.find(r=>r.locker_no===no);
