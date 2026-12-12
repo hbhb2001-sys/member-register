@@ -3,29 +3,28 @@
 <head>
 <meta charset="utf-8">
 <title>JSPT 회원 관리 시스템</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b6b'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='30' font-weight='800' fill='%23fff' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="logo.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#eef1ee;--panel:#fff;--ink:#1b2a2f;--mute:#66767b;--line:#d9e0dc;--acc:#0f6b6b;--on:#fff;--soft:#dcefee;--warn:#fff2b3;--bad:#ffd2d2;--end:#e6e6e6;
+:root{--bg:#ffffff;--panel:#fff;--ink:#222222;--mute:#76705f;--line:#ebe3d0;--acc:#8a6726;--on:#fff;--soft:#f5ecd6;--field:#fbf9f4;--warn:#fff2b3;--bad:#ffd2d2;--end:#e6e6e6;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#121a1c;--panel:#1b2629;--ink:#e8efee;--mute:#93a5a9;--line:#2e3c40;--acc:#4fc3bd;--on:#0b1416;--soft:#1f3a3b;--warn:#4a4217;--bad:#4d2323;--end:#2a3235;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
 .wrap{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 12px}
 button,input,select{font:inherit;color:inherit}
-input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
-.btn{border:0;background:var(--acc);color:var(--on);padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer}
+.btn{white-space:nowrap;border:0;background:var(--acc);color:var(--on);padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.6;cursor:default}
 .btn.sm{padding:5px 10px;font-size:13px}.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500}
 .reg{display:grid;grid-template-columns:150px 1fr;gap:16px}
 @media(max-width:600px){.reg{grid-template-columns:1fr}}
-.shot{width:150px;height:190px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px;cursor:pointer;overflow:hidden;background:var(--bg);padding:0}
+.shot{width:150px;height:190px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px;cursor:pointer;overflow:hidden;background:var(--field);padding:0}
 .shot img{width:100%;height:100%;object-fit:cover}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -43,24 +42,24 @@ label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
 .top input{max-width:240px}
 .login{max-width:380px;width:100%;margin:24px auto;display:grid;gap:12px;padding:24px}
 .login .lg{text-align:center;margin-bottom:4px}
-.login .lg .mark{margin:0 auto 10px;width:56px;height:56px;font-size:20px}
+.login .lg img{display:block;margin:0 auto 12px;height:170px;width:auto}
 .login .lg p{margin:2px 0 0;color:var(--mute);font-size:14px}
-.hero{background:linear-gradient(135deg,#0b4f50,#0f6b6b 55%,#168a83);color:#fff}
+.hero{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 0 #f3ecdc}
 .hero .in{max-width:960px;margin:0 auto;padding:18px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px}
-.mark{width:44px;height:44px;border-radius:12px;background:#fff;color:#0f6b6b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:.5px;flex:none}
-.brand h1{font-size:20px;line-height:1.2;color:inherit}.brand h1 span{font-weight:800;letter-spacing:1px}
-.brand small{display:block;font-size:12px;opacity:.8;letter-spacing:.5px}
+.mark{height:64px;width:auto;display:block;flex:none}
+.brand h1{font-size:20px;line-height:1.2;color:var(--ink)}.brand h1 span{color:var(--acc)}.brand h1 span{font-weight:800;letter-spacing:1px}
+.brand small{display:block;font-size:11px;color:#a98a4a;letter-spacing:2px}
 .who{display:flex;align-items:center;gap:8px;font-size:13px;opacity:.95}
-.who .msg{color:#e3f3f1;margin:0}
-.who .btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}
+.who .msg{color:var(--mute);margin:0}
+.who .btn.ghost{color:var(--acc);border-color:var(--line)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-left:4px solid var(--acc)}
 .stat .n{font-size:24px;font-weight:700;line-height:1.2}.stat .l{font-size:13px;color:var(--mute)}
-.stat.s2{border-left-color:#e0a800}.stat.s3{border-left-color:#d64545}.stat.s4{border-left-color:#9aa5a8}
+.stat{border-left-color:#c9a24f}.stat.s2{border-left-color:#e0a800}.stat.s3{border-left-color:#d64545}.stat.s4{border-left-color:#9aa5a8}
 .wrap>*,#app>*{min-width:0}
-@media(max-width:480px){.brand h1{font-size:17px}.brand small{display:none}.mark{width:38px;height:38px;font-size:13px}.who{width:100%;justify-content:space-between}.login{padding:18px}}
+@media(max-width:480px){.brand h1{font-size:17px}.brand small{display:none}.mark{height:48px}.who{width:100%;justify-content:space-between}.login{padding:18px}}
 .foot{text-align:center;font-size:12px;color:var(--mute);padding:8px 0 20px}
 a{color:var(--acc)}
 [hidden]{display:none!important}
@@ -68,12 +67,12 @@ a{color:var(--acc)}
 </head>
 <body>
 <header class="hero"><div class="in">
-  <div class="brand"><div class="mark" aria-hidden="true">JSPT</div><div><h1><span>JSPT</span> 회원 관리 시스템</h1><small>MEMBER MANAGEMENT</small></div></div>
+  <div class="brand"><img class="mark" src="logo.png" alt="JSPT 로고"><div><h1><span>JSPT</span> 회원 관리 시스템</h1><small>MEMBER MANAGEMENT</small></div></div>
   <div class="who"><span class="msg" id="status">연결 중…</span><button class="btn sm ghost" id="logout" hidden>로그아웃</button></div>
 </div></header>
 <div class="wrap">
   <form class="panel login" id="loginbox" hidden>
-    <div class="lg"><div class="mark" aria-hidden="true">JSPT</div><h2 style="margin:0">직원 로그인</h2><p>JSPT 회원 관리 시스템</p></div>
+    <div class="lg"><img src="logo.png" alt="JSPT Personal Training Studio"><h2 style="margin:0">직원 로그인</h2><p>JSPT 회원 관리 시스템</p></div>
     <div><label for="email">이메일</label><input id="email" type="email" autocomplete="username" required></div>
     <div><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required></div>
     <button class="btn" id="loginbtn">로그인</button>
