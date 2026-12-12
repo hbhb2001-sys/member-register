@@ -35,6 +35,8 @@ input::placeholder{color:#b3ab9b}
 .pdlg{width:min(560px,94vw)}.pdlg form{padding:14px;gap:10px}
 .attb{padding-left:4px!important;padding-right:4px!important}.atavg .attb{height:28px;font-size:12px;margin-left:auto;padding:0 10px!important}
 .btn.armed{background:#e5484d!important;border-color:#d13b40!important;color:#fff!important}
+.kbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;margin:0 0 10px}.kbar .seg{margin:0}.kbar[hidden]{display:none}.tseg[hidden]{display:none}
+.tgrp{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:10px 2px 2px;border-bottom:2px solid var(--line);margin-top:6px}.tgrp b{font-size:16px;color:#5b3fb0}.tgrp span{font-size:12.5px;color:var(--mute)}
 .ptrow{flex-wrap:wrap}.ptrow b{font-size:13.5px;color:#5b3fb0}.ptrow.low b{color:#c0392b}.ptrow .ptb{margin-left:auto;height:28px;font-size:12px;padding:0 10px}
 .holdl{display:inline-block;margin:3px 0;padding:2px 9px;border-radius:999px;background:#e8eefc;color:#2d4d9a;font-size:12px;font-weight:700}
 .holdbox{border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;display:grid;gap:8px}.holdbox .plist li{display:flex;gap:10px;align-items:center}.holdbox .plist li button{margin-left:auto}
@@ -376,6 +378,7 @@ a{color:var(--acc)}
     </div>
     <p class="msg okmsg" id="listmsg" hidden></p>
     <p class="sub" id="msub">만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.</p>
+    <div class="kbar" id="kbar"><div class="seg" id="kfilter"><button type="button" data-v="all" aria-pressed="true">전체 회원</button><button type="button" data-v="gym" aria-pressed="false">헬스 회원</button><button type="button" data-v="pt" aria-pressed="false">PT 회원</button></div><div class="seg tseg" id="tfilter" hidden></div></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="회원 이름, 전화번호 뒷자리로 검색" aria-label="회원 검색"></div>
     <div class="cards" id="cards"></div>
     <div class="emptybox" id="empty" hidden><div class="ci"><svg class="i"><use href="#i-userx"/></svg></div><b id="emptyt">등록된 회원이 없습니다.</b><span id="emptys">왼쪽에서 신규 회원을 등록해 주세요.</span></div>
@@ -819,19 +822,10 @@ function card(m){
   const ex=body.querySelector(":scope > .ext");if(ex)ex.remove(); // 연장 칸은 카드 아래쪽 전체 폭으로
   return el("div",{class:"card"},pic,body,ex||"");
 }
-// ── PT: 카드에 남은 횟수 + 1회 차감 (두 번 눌러 확인) ──
-function ptRow(m){
-  const left=ptLeft(m);let armed=false;
-  const b=el("button",{type:"button",class:"btn sm ghost ptb",title:"수업 1회 차감 (한 번 더 누르면 차감돼요)",onclick:async()=>{
-    if(!left){alert("남은 PT 횟수가 없어요. 재등록에서 PT를 추가해 주세요.");return}
-    if(!armed){armed=true;b.classList.add("armed");setTimeout(()=>{armed=false;b.classList.remove("armed")},3000);return}
-    b.disabled=true;
-    const {error}=await sb.from("members").update({pt_used:(m.pt_used||0)+1}).eq("id",m.id);
-    if(error){alert("차감하지 못했어요: "+error.message);b.disabled=false;return}
-    await sb.from("pt_logs").insert({member_id:m.id,trainer:m.pt_trainer||null});
-    load();
-  }},"−1회 차감");
-  return el("div",{class:"mrow ptrow"+(left<=3?" low":"")},el("span",{class:"lbl"},"PT"),el("b",{},left+"회 남음"),el("span",{class:"until"},"/ "+m.pt_total+"회 · "+(m.pt_trainer||"담당 없음")),b);
+// ── PT: 카드에 남은 횟수 ──
+function ptRow(m){ // PT 남은 횟수 (사용 횟수는 '수정'에서 고침)
+  const left=ptLeft(m);
+  return el("div",{class:"mrow ptrow"+(left<=3?" low":"")},el("span",{class:"lbl"},"PT"),el("b",{},left+"회 남음"),el("span",{class:"until"},"/ "+m.pt_total+"회 · "+(m.pt_trainer||"담당 없음")));
 }
 // ── 홀딩(일시정지): 쉬는 기간만큼 헬스(선택하면 락카도) 종료일을 뒤로 미룸 ──
 async function applyHold(m,from,d,withLk,msg,undo){
@@ -1043,17 +1037,30 @@ function renderAtt(box){
   if(!rows.length)box.append(el("p",{class:"msg",style:"padding:14px 8px"},q?"검색에 맞는 오늘 출석이 없어요.":"오늘은 아직 출석한 회원이 없어요."));
   return 1;
 }
+let kfilter="all",tfilter="all"; // 헬스/PT 구분, PT 담당 선생님
+$("kfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;kfilter=b.dataset.v;tfilter="all";[...$("kfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()};
+function ptGroups(list,box){
+  const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
+  [...by.keys()].sort().forEach(t=>{const ms=by.get(t);
+    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명 · 남은 PT 합계 "+ms.reduce((s,m)=>s+ptLeft(m),0)+"회")),...ms.map(card))});
+}
 function render(){
   const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
   const key=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return up.length?Math.min(...up):1e6-Math.max(...ends,-1e5)};
   const qd=q.replace(/\D/g,"");
-  const mstate=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?"none":!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
+  const mstate=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?(ptLeft(m)>0?"active":"none"):!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
   const list=members.filter(m=>(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
-    &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))).sort((a,b)=>key(a)-key(b));
+    &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))
+    &&(kfilter==="all"||(kfilter==="gym"?!!m.gym_end:(m.pt_total>0&&(tfilter==="all"||(m.pt_trainer||"담당 없음")===tfilter))))).sort((a,b)=>key(a)-key(b));
+  $("kbar").hidden=mfilter==="ended"||mfilter==="att";
+  const trs=[...new Set(members.filter(m=>m.pt_total>0).map(m=>m.pt_trainer||"담당 없음"))].sort();
+  if(tfilter!=="all"&&!trs.includes(tfilter))tfilter="all";
+  $("tfilter").hidden=kfilter!=="pt"||!trs.length;
+  $("tfilter").replaceChildren(...["all",...trs].map(t=>el("button",{type:"button","aria-pressed":String(tfilter===t),onclick:()=>{tfilter=t;render()}},t==="all"?"모든 선생님":t+" ("+members.filter(m=>m.pt_total>0&&(m.pt_trainer||"담당 없음")===t).length+")")));
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
   $("msub").textContent=mfilter==="att"?"오늘 출석한 회원이 온 순서대로 보여요. 주 평균은 이번 등록 기간 기준이에요. 입구 출석 화면: 사이트 주소 뒤에 /checkin":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
-  const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(list.forEach(m=>box.append(card(m))),list.length);
+  const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(kfilter==="pt"&&tfilter==="all"?ptGroups(list,box):list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
     const up=ends.filter(d=>d>=0);if(!up.length){ended++;return}all++;const n=Math.min(...up);if(n<=30)d30++;if(n<=7)d7++});
