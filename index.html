@@ -33,6 +33,14 @@ input::placeholder{color:#b3ab9b}
 .card .zoom{cursor:zoom-in;padding:0;border:0;background:none;border-radius:10px;display:block;align-self:start;line-height:0}
 .card .zoom img{transition:transform .15s}.card .zoom:hover img{transform:scale(1.04)}
 .pdlg{width:min(560px,94vw)}.pdlg form{padding:14px;gap:10px}
+.mname{cursor:pointer;text-decoration:underline dotted #c9a24f;text-underline-offset:4px}.mname:hover{color:var(--acc)}
+.adlg{width:min(460px,94vw)}.ahead{display:flex;justify-content:space-between;align-items:center}
+.astats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.astats .atst{min-width:0;padding:8px 10px}.astats .atst b{font-size:17px}
+.alab{margin:6px 0 -4px;font-size:12.5px;color:var(--mute);font-weight:700}
+.acal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.acal .ach{font-size:11px;color:var(--mute);text-align:center}
+.acd{height:30px;border-radius:7px;background:#f3f0e8;font-size:11.5px;color:#a39b8b;display:flex;align-items:center;justify-content:center}.acd.on{background:var(--acc2);color:#fff;font-weight:700}.acd.td{outline:2px solid var(--acc);outline-offset:-2px}
+.alist{display:flex;flex-wrap:wrap;gap:6px}.alist span{font-size:12.5px;background:#f7f4ec;border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.astats{grid-template-columns:repeat(2,1fr)}}
 .pdlg img{width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#111;display:block}
 .pcap{display:flex;align-items:center;justify-content:space-between;gap:10px}.pcap b{font-size:16px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px rgba(201,162,79,.18)}
@@ -415,6 +423,10 @@ a{color:var(--acc)}
     <img id="pimg" alt="">
     <div class="pcap"><b id="pname"></b><button class="btn ghost" value="close">닫기</button></div>
   </form></dialog>
+  <dialog id="attdlg" class="adlg"><form method="dialog">
+    <div class="ahead"><h3 id="aname"></h3><button class="xbtn" value="close" aria-label="닫기">✕</button></div>
+    <div id="abody"></div>
+  </form></dialog>
   <p class="foot">© JSPT Personal Training Studio · 회원·락카 관리 시스템</p>
 </div>
 <script>
@@ -757,7 +769,7 @@ function card(m){
   const two=g&&k&&g.e!==k.e;
   const rows=two?[urow("헬스",g),urow(lkName,k)]:[urow("",g||k)].filter(()=>g||k);
   const body=el("div",{},
-    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
+    el("b",{class:"mname",role:"button",tabindex:"0",title:"출석률 보기",onclick:()=>openAtt(m),onkeydown:e=>{if(e.key==="Enter")openAtt(m)}},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
     ...rows,
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
@@ -890,6 +902,25 @@ function attStats(m){
   const cold=-daysLeft(s)>=14&&(last?-daysLeft(last):99)>14;
   return {n,avg:Math.round(n/weeks*10)/10,last,cold};
 }
+// ── 회원 이름을 누르면: 출석률 창 ──
+function openAtt(m){
+  const b=$("abody");b.replaceChildren();$("aname").textContent=m.name+" 님 출석";
+  if(!att){b.append(el("p",{class:"msg"},"출석 기록을 아직 불러오지 못했어요."));$("attdlg").showModal();return}
+  const s=attStats(m),mine=att.filter(a=>a.member_id===m.id).sort((x,y)=>(y.checked_at||y.day).localeCompare(x.checked_at||x.day));
+  const days=new Set(mine.map(a=>a.day)),mon=thisMonth();
+  const st=(t,v)=>el("div",{class:"atst"},el("small",{},t),el("b",{},v));
+  b.append(el("div",{class:"astats"},st("주 평균",s?s.avg+"회":"-"),st("이번 등록 기간",s?s.n+"회":"-"),st("이번 달",mine.filter(a=>a.day.startsWith(mon)).length+"회"),st("마지막 출석",mine.length?ago(mine[0].day):"없음")));
+  // 최근 8주 달력 (월~일)
+  const t=parse(today()),start=new Date(t);start.setDate(t.getDate()-((t.getDay()+6)%7)-7*7);
+  const grid=el("div",{class:"acal"},...["월","화","수","목","금","토","일"].map(x=>el("span",{class:"ach"},x)));
+  for(let d=new Date(start);d<=t;d.setDate(d.getDate()+1)){const k=iso(d);grid.append(el("span",{class:"acd"+(days.has(k)?" on":"")+(k===today()?" td":""),title:k},String(d.getDate())))}
+  b.append(el("p",{class:"alab"},"최근 8주 (색칠된 날 = 출석)"),grid);
+  if(mine.length){
+    const hm=a=>a.checked_at?(d=>pad(d.getHours())+":"+pad(d.getMinutes()))(new Date(a.checked_at)):"";
+    b.append(el("p",{class:"alab"},"최근 출석"),el("div",{class:"alist"},...mine.slice(0,10).map(a=>el("span",{},shortDate(a.day)+" "+hm(a)))));
+  }else b.append(el("p",{class:"msg"},"아직 출석 기록이 없어요."));
+  $("attdlg").showModal();
+}
 function renderAtt(box){
   box.classList.add("tm");
   if(!att){box.append(el("div",{class:"tmbar"},el("span",{},/permission denied/i.test(attErr)?"출석 기록을 읽을 권한이 없어요. Supabase에서 supabase-update-8.sql을 실행해 주세요."
@@ -906,7 +937,7 @@ function renderAtt(box){
     const s=attStats(m),digits=(m.phone||"").replace(/\D/g,""),left=m.gym_end?daysLeft(m.gym_end):null;
     box.append(el("div",{class:"atrow"},
       el("span",{class:"attime"},el("small",{},(i+1)+""),hm(a.checked_at)),
-      el("span",{class:"tnm"},m.name),
+      el("span",{class:"tnm mname",role:"button",tabindex:"0",onclick:()=>openAtt(m)},m.name),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
       el("span",{class:"atavg"},s?el("b",{},s.avg+"회"):"-",s?el("small",{},"총 "+s.n):""),
       el("span",{class:left!=null&&left<=7?"atwarn":""},left==null?"-":left<0?"만료":left+"일")));
