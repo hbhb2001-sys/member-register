@@ -77,6 +77,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .paym button[aria-pressed="true"]{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:700;box-shadow:inset 0 0 0 1px var(--acc)}
 .mtag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:5px;background:#eef2ff;color:#3b4fa8}.mtag.cash{background:#e8f5ee;color:#2f7d5b}
 .pmemo{font-size:12.5px;color:var(--ink);background:var(--soft);border-radius:8px;padding:5px 9px;margin-top:5px;white-space:pre-wrap;word-break:break-all}
+#regmsg.err{color:#c0392b;background:#fdecea;border:1px solid #f5c2bc;border-radius:10px;padding:10px 12px;font-weight:700}
+.bad{border-color:#e74c3c!important;box-shadow:0 0 0 3px rgba(231,76,60,.18)!important;border-radius:10px}
 .rt{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;background:#e8f1fd;color:#2d5fa8;vertical-align:2px}.rt.re{background:var(--soft);color:var(--acc)}
 .ssplit{font-size:11.5px;color:var(--mute);margin-top:1px}
 .chip{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:7px 4px;font-size:13px;cursor:pointer;transition:all .12s}
@@ -509,7 +511,10 @@ $("shot").onclick=$("camBtn").onclick=()=>$("file").click();$("fileBtn").onclick
 $("file").onchange=$("file2").onchange=takePhoto;
 $("cbtn").onclick=()=>$("cfile").click();$("cbtn2").onclick=()=>$("cfile2").click();
 $("cfile").onchange=$("cfile2").onchange=takeContract;
-$("phone").oninput=e=>{e.target.value=fmtPhone(e.target.value)};
+$("phone").oninput=e=>{e.target.value=fmtPhone(e.target.value);e.target.classList.remove("bad")};
+// 고치면 빨간 표시 해제
+document.addEventListener("input",e=>{e.target.classList&&e.target.classList.remove("bad")},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".bad");if(b)b.classList.remove("bad")},true);
 $("quick").onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=+b.dataset.add;const v=a?won($("amount").value)+a:0;$("amount").value=v?v.toLocaleString("ko-KR"):""};
 function resetForm(keepMsg){
   $("name").value="";$("phone").value="";$("amount").value="";photo=null;contract=null;
@@ -523,20 +528,28 @@ $("reset").onclick=()=>resetForm();
 let mfilter="all";
 $("mfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;mfilter=b.dataset.v;[...$("mfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()};
 $("lseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("lf").value=b.dataset.v;[...$("lseg").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderLockers()};
+// 저장 안 될 때: 빨간 안내 + 해당 칸 빨간 테두리 + 그 칸으로 이동
+function clearBad(){document.querySelectorAll(".bad").forEach(x=>x.classList.remove("bad"))}
+function fail(msg,id){const m=$("regmsg");m.textContent="⚠ "+msg;m.classList.add("err");const f=$(id);if(f){f.classList.add("bad");f.scrollIntoView({behavior:"smooth",block:"center"});if(/INPUT|SELECT|TEXTAREA/.test(f.tagName))setTimeout(()=>f.focus({preventScroll:true}),300)}}
 $("save").onclick=async()=>{
   const m=$("regmsg"),name=$("name").value.trim();
-  if(!name){m.textContent="이름을 입력해 주세요.";return}
+  clearBad();m.classList.remove("err");
+  if(!name)return fail("이름을 입력해 주세요.","name");
   const g=+$("gym").value,l=+$("locker").value,st=$("start").value;
-  if(!g&&!l){m.textContent="헬스나 락카 중 하나는 선택해 주세요.";return}
-  const pd=$("phone").value.replace(/\D/g,"");
-  if(pd&&(pd.length<10||pd.length>11)){m.textContent="휴대폰 번호는 숫자 10~11자리로 입력해 주세요.";return}
-  if(!st){m.textContent="시작일을 선택해 주세요.";return}
-  if(g&&!regT){m.textContent="헬스 이용권이 신규인지 재등록인지 선택해 주세요.";return}
+  if(!g&&!l)return fail("헬스나 락카 중 하나는 선택해 주세요.","gymChips");
+  let pd=$("phone").value.replace(/\D/g,"");
+  if(pd.length<=3)pd=""; // "010"만 입력한 경우 등은 비운 것으로 봄
+  if(pd&&(pd.length<10||pd.length>11)){
+    if(!confirm("연락처가 "+pd.length+"자리라 올바른 번호가 아니에요.\n연락처 없이 저장할까요?\n\n(취소를 누르면 번호를 고칠 수 있어요)"))return fail("휴대폰 번호는 숫자 10~11자리로 입력해 주세요. 비워 두면 연락처 없이 저장돼요.","phone");
+    pd="";
+  }
+  if(!st)return fail("시작일을 선택해 주세요.","start");
+  if(g&&!regT)return fail("헬스 이용권이 신규인지 재등록인지 선택해 주세요.","regType");
   const amt=won($("amount").value);
   const memo=$("payMemo").value.trim();
-  if(amt&&!payM){m.textContent="결제 방법(현금/카드)을 선택해 주세요.";return}
+  if(amt&&!payM)return fail("결제 방법(현금/카드)을 선택해 주세요.","payMethod");
   const lno=l?+$("lkNo").value:0;
-  if(l&&!lno){m.textContent="빈 락카가 없어요. 락카 관리에서 칸을 추가하거나 비워 주세요.";return}
+  if(l&&!lno)return fail("빈 락카가 없어요. 락카 관리에서 칸을 추가하거나 비워 주세요.","lkNo");
   const lkOld=l?lkByNo(lno):null,lkUsed=!!(lkOld&&lkOld.name);
   if(lkUsed&&lkOld.name.trim()!==name&&!confirm(lno+"번 락카는 지금 "+lkOld.name+" 님이 쓰고 있어요.\n"+name+" 님 이름으로 바꿔서 연장할까요?"))return;
   const lkBase=l?lkExtBase(lkOld,st):st; // 쓰던 락카면 기존 만료일부터 이어서 연장
@@ -545,7 +558,7 @@ $("save").onclick=async()=>{
   try{
     if(photo)pid=await upload(photo,"photo");
     if(contract)cid=await upload(contract,"contract");
-    const rec={name,phone:$("phone").value.trim()||null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
+    const rec={name,phone:pd?fmtPhone(pd):null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
       gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(lkBase,l):null,locker_months:l,locker_start:l?lkBase:null,reg_type:g?regT:null};
     const {data:ins,error}=await sb.from("members").insert(rec).select("id").single();
     if(error&&/reg_type/.test(error.message))throw new Error("신규/재등록 칸이 아직 없어요. Supabase에서 supabase-update-4.sql을 실행해 주세요.");
