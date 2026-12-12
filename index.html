@@ -439,7 +439,7 @@ $("payMethod").onclick=e=>{const b=e.target.closest("button");if(!b)return;payM=
 const mtag=p=>p.method?el("span",{class:"mtag"+(p.method==="현금"?" cash":"")},p.method):"";
 async function takePhoto(e){
   const f=e.target.files[0];if(!f)return;
-  try{photo=await shrink(f,520,.82);$("shot").replaceChildren(el("img",{src:URL.createObjectURL(photo),alt:"촬영한 사진"}))}
+  try{photo=await shrink(f,1280,.9);$("shot").replaceChildren(el("img",{src:URL.createObjectURL(photo),alt:"촬영한 사진"}))}
   catch(err){$("regmsg").textContent="사진을 읽지 못했어요. 다시 찍어 주세요."}
 }
 async function takeContract(e){
@@ -553,7 +553,7 @@ function editCard(m){
   phone.addEventListener("input",()=>{phone.value=fmtPhone(phone.value)});
   const gym=el("input",{type:"date",value:m.gym_end||""}),lock=el("input",{type:"date",value:m.locker_end||""});
   const pn=el("span",{class:"msg"},m.photo?" 현재 사진 있음":" 사진 없음"),cn=el("span",{class:"msg"},m.contract?" 현재 계약서 있음":" 계약서 없음");
-  const pf=el("input",{type:"file",accept:"image/*",capture:"user",hidden:"",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{np=await shrink(f,520,.82);pn.textContent=" 새 사진 선택됨"}catch(x){pn.textContent=" 사진을 읽지 못했어요"}}});
+  const pf=el("input",{type:"file",accept:"image/*",capture:"user",hidden:"",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{np=await shrink(f,1280,.9);pn.textContent=" 새 사진 선택됨"}catch(x){pn.textContent=" 사진을 읽지 못했어요"}}});
   const cf=el("input",{type:"file",accept:"image/*",capture:"environment",hidden:"",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{nc=await shrink(f,1600,.85);cn.textContent=" 새 계약서 선택됨"}catch(x){cn.textContent=" 사진을 읽지 못했어요"}}});
   const msg=el("p",{class:"msg"});
   const save=el("button",{class:"btn",onclick:async()=>{
