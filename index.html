@@ -38,6 +38,7 @@ input::placeholder{color:#b3ab9b}
 .kbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;margin:0 0 10px}.kbar .seg{margin:0}.kbar[hidden]{display:none}.tseg[hidden]{display:none}
 .tgrp{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:10px 2px 2px;border-bottom:2px solid var(--line);margin-top:6px}.tgrp b{font-size:16px;color:#5b3fb0}.tgrp span{font-size:12.5px;color:var(--mute)}
 .ptrow{flex-wrap:wrap}.ptrow b{font-size:13.5px;color:#5b3fb0}.ptrow.low b{color:#c0392b}.ptrow .ptb{margin-left:auto;height:28px;font-size:12px;padding:0 10px}
+.tag.hold{background:#e8eefc;color:#2d4d9a}
 .holdl{display:inline-block;margin:3px 0;padding:2px 9px;border-radius:999px;background:#e8eefc;color:#2d4d9a;font-size:12px;font-weight:700}
 .holdbox{border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;display:grid;gap:8px}.holdbox .plist li{display:flex;gap:10px;align-items:center}.holdbox .plist li button{margin-left:auto}
 .hrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hrow input[type=date]{width:auto}.hrow input.won{width:72px}.hrow .inl{display:flex;align-items:center;gap:4px;margin:0;font-size:13px;font-weight:500}.hrow .inl input{width:auto}
@@ -621,7 +622,11 @@ const syncPt=(()=>{
 const NEED9="PT·홀딩 칸이 아직 없어요. Supabase에서 supabase-update-9.sql을 실행해 주세요.";
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const ptLeft=m=>Math.max(0,(m.pt_total||0)-(m.pt_used||0));
-const holdNow=m=>(Array.isArray(m.holds)?m.holds:[]).find(h=>h.from<=today()&&h.to>=today());
+const holdsOf=m=>Array.isArray(m.holds)?m.holds:[];
+const holdNow=m=>holdsOf(m).find(h=>h.from<=today()&&(h.open||h.to>=today()));
+// 복귀일 미정 홀딩: {from, open:true, lk} — 복귀 처리할 때 쉰 날만큼 종료일을 밀고 닫음
+const openHold=m=>holdsOf(m).find(h=>h.open);
+const paused=m=>{const h=openHold(m);return !!h&&h.from<=today()}; // 지금 복귀일 미정으로 쉬는 중 (만료로 보지 않음)
 let payM=null,regT=null;
 $("name").addEventListener("input",syncPick);$("lkNo").addEventListener("change",syncPick);
 // 재등록을 누르면 이름이 같은 회원이 쓰던 락카를 찾아 자동 선택
@@ -805,13 +810,15 @@ function card(m){
   const boxTxt=g&&k?(g.m&&g.m===k.m?"헬스+"+lkName+" "+g.m+"개월":"헬스"+(g.m?" "+g.m+"개월":"")+" + "+lkName+(k.m?" "+k.m+"개월":""))
     :g?"헬스"+(g.m?" "+g.m+"개월":""):k?lkName+(k.m?" "+k.m+"개월":""):"";
   // 남은 기간 줄: 한 줄이면 종류 이름 생략(이름 옆 네모에 이미 있음), 헬스·락카 종료일이 다를 때만 이름 표시
-  const urow=(label,p)=>el("div",{class:"mrow"},label?el("span",{class:"lbl"},label):"",badge(p.e),el("span",{class:"until"},"~ "+p.e+" 까지"));
+  const pz=paused(m);
+  const urow=(label,p)=>el("div",{class:"mrow"},label?el("span",{class:"lbl"},label):"",pz?el("span",{class:"tag hold"},"홀딩 중"):badge(p.e),el("span",{class:"until"},"~ "+p.e+(pz?" (복귀하면 연장)":" 까지")));
   const two=g&&k&&g.e!==k.e;
   const rows=two?[urow("헬스",g),urow(lkName,k)]:g||k?[urow("",g||k)]:[];
   const body=el("div",{},
     el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
     ...rows,
-    holdNow(m)?el("div",{class:"holdl"},"⏸ 홀딩 중 · "+shortDate(holdNow(m).to)+"까지"):"",
+    holdNow(m)?el("div",{class:"holdl"},"⏸ 홀딩 중 · "+(holdNow(m).open?shortDate(holdNow(m).from)+"부터 · 복귀일 미정":shortDate(holdNow(m).to)+"까지"))
+      :openHold(m)?el("div",{class:"holdl"},"⏸ "+shortDate(openHold(m).from)+"부터 홀딩 예정"):"",
     m.pt_total?ptRow(m):"",
     ...gp.next.map(p=>el("div",{class:"nextp"},"↳ 헬스 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
     ...lp.next.map(p=>el("div",{class:"nextp"},"↳ 락카 다음 "+(p.m?p.m+"개월 ":"")+"예약 · "+p.s+" ~ "+p.e)),
@@ -832,21 +839,29 @@ function ptRow(m){ // PT 남은 횟수 (사용 횟수는 '수정'에서 고침)
   return el("div",{class:"mrow ptrow"},el("span",{class:"lbl"},"PT"),el("span",{},m.pt_total+"회 · "+(m.pt_trainer||"담당 없음")));
 }
 // ── 홀딩(일시정지): 쉬는 기간만큼 헬스(선택하면 락카도) 종료일을 뒤로 미룸 ──
-async function applyHold(m,from,d,withLk,msg,undo){
+async function saveHold(m,hs,from,d,withLk,msg){ // 홀딩 기록 저장 + 쉰 일수(d)만큼 종료일을 뒤로 밀기 (d=0이면 기록만)
   const sh=ps=>ps.map(p=>({...p,s:p.s&&p.s>from?addDays(p.s,d):p.s,e:p.e>=from?addDays(p.e,d):p.e}));
-  const hs=Array.isArray(m.holds)?m.holds:[];
-  const u={holds:undo?hs.slice(0,-1):[...hs,{from,to:addDays(from,d-1),days:d,lk:withLk}]};
-  const gp=periodsOf(m,"gym");if(gp.length){u.gym_periods=sh(gp);u.gym_end=u.gym_periods[u.gym_periods.length-1].e}
-  if(withLk){const lp=periodsOf(m,"locker");if(lp.length){u.locker_periods=sh(lp);u.locker_end=u.locker_periods[u.locker_periods.length-1].e}}
+  const u={holds:hs};
+  if(d){
+    const gp=periodsOf(m,"gym");if(gp.length){u.gym_periods=sh(gp);u.gym_end=u.gym_periods[u.gym_periods.length-1].e}
+    if(withLk){const lp=periodsOf(m,"locker");if(lp.length){u.locker_periods=sh(lp);u.locker_end=u.locker_periods[u.locker_periods.length-1].e}}
+  }
   const {error}=await sb.from("members").update(u).eq("id",m.id);
   if(error){msg.textContent="홀딩하지 못했어요: "+(/holds/.test(error.message)?NEED9:error.message);return}
-  if(withLk&&m.locker_no){const r=lkByNo(m.locker_no);
+  if(d&&withLk&&m.locker_no){const r=lkByNo(m.locker_no);
     if(r&&r.end_date&&r.name&&r.name.trim()===m.name.trim()&&r.end_date>=from)await sb.from("lockers").update({end_date:addDays(r.end_date,d)}).eq("locker_no",m.locker_no)}
   editing=null;load();
 }
+function applyHold(m,from,d,withLk,msg,undo){const hs=holdsOf(m);
+  return saveHold(m,undo?hs.slice(0,-1):[...hs,{from,to:addDays(from,d-1),days:d,lk:withLk}],from,d,withLk,msg)}
+function resumeHold(m,msg){ // 복귀 처리: 홀딩 시작일부터 어제까지 쉰 날만큼 밀고, 기간 있는 홀딩으로 닫음
+  const hs=holdsOf(m),h=openHold(m);if(!h)return;
+  const d=Math.max(0,-daysLeft(h.from)),rest=hs.filter(x=>x!==h);
+  return saveHold(m,d?[...rest,{from:h.from,to:addDays(h.from,d-1),days:d,lk:h.lk}]:rest,h.from,d,h.lk,msg);
+}
 function holdSection(m,msg){
   if(!("holds" in m))return el("p",{class:"msg"},"홀딩: "+NEED9);
-  const hs=Array.isArray(m.holds)?m.holds:[];
+  const hs=holdsOf(m),oh=openHold(m);
   const from=el("input",{type:"date",value:today(),"aria-label":"홀딩 시작일"});
   const days=el("input",{class:"won",inputmode:"numeric",placeholder:"일수","aria-label":"홀딩 일수"});
   const quick=[7,14,30].map(n=>el("button",{type:"button",class:"btn sm ghost",onclick:()=>{days.value=n}},n+"일"));
@@ -857,11 +872,22 @@ function holdSection(m,msg){
     if(!confirm(m.name+" 님을 "+from.value+"부터 "+d+"일 홀딩할까요?\n헬스"+(lk.checked&&m.locker_end?"·락카":"")+" 종료일이 "+d+"일 뒤로 밀려요."))return;
     applyHold(m,from.value,d,lk.checked,msg);
   }},"홀딩 적용");
-  const list=hs.map((h,i)=>el("li",{},el("span",{},h.from+" ~ "+h.to),el("span",{},h.days+"일"+(h.lk?" · 락카 포함":"")),
-    i===hs.length-1?el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(confirm("이 홀딩을 취소하고 종료일을 되돌릴까요?"))applyHold(m,h.from,-h.days,h.lk,msg,true)}},"홀딩 취소"):""));
-  return el("div",{class:"holdbox"},el("label",{},"홀딩 (일시정지) · 쉬는 기간만큼 종료일이 뒤로 밀려요"),
+  const openGo=el("button",{type:"button",class:"btn sm ghost",title:"며칠 쉴지 모를 때: 복귀하는 날 '복귀 처리'를 누르면 쉰 날만큼 종료일이 밀려요",onclick:()=>{
+    if(!from.value){msg.textContent="홀딩 시작일을 골라 주세요.";return}
+    if(!confirm(m.name+" 님을 "+from.value+"부터 홀딩할까요? (복귀일 미정)\n복귀하는 날 '복귀 처리'를 누르면 쉰 날만큼 헬스"+(lk.checked&&m.locker_end?"·락카":"")+" 종료일이 뒤로 밀려요."))return;
+    saveHold(m,[...hs,{from:from.value,open:true,lk:lk.checked}],from.value,0,lk.checked,msg);
+  }},"복귀일 미정");
+  const list=hs.map((h,i)=>h.open
+    ?el("li",{},el("span",{},h.from+" ~ 복귀 시"),el("span",{},(h.from<=today()?(-daysLeft(h.from)+1)+"일째":"예정")+(h.lk?" · 락카 포함":"")),
+      el("button",{type:"button",class:"btn sm",onclick:()=>{const d=Math.max(0,-daysLeft(h.from));
+        if(confirm(m.name+" 님을 오늘 복귀 처리할까요?\n"+(d?"쉰 "+d+"일만큼 헬스"+(h.lk&&m.locker_end?"·락카":"")+" 종료일이 뒤로 밀려요.":"쉰 날이 없어서 종료일은 그대로예요.")))resumeHold(m,msg)}},"복귀 처리"),
+      el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(confirm("이 홀딩을 취소할까요? (종료일은 바뀌지 않아요)"))saveHold(m,hs.filter(x=>x!==h),h.from,0,h.lk,msg)}},"취소"))
+    :el("li",{},el("span",{},h.from+" ~ "+h.to),el("span",{},h.days+"일"+(h.lk?" · 락카 포함":"")),
+      i===hs.length-1?el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(confirm("이 홀딩을 취소하고 종료일을 되돌릴까요?"))applyHold(m,h.from,-h.days,h.lk,msg,true)}},"홀딩 취소"):""));
+  return el("div",{class:"holdbox"},el("label",{},"홀딩 (일시정지) · 쉬는 기간만큼 종료일이 뒤로 밀려요. 며칠 쉴지 모르면 '복귀일 미정'"),
     hs.length?el("ul",{class:"plist"},...list):"",
-    el("div",{class:"hrow"},from,days,...quick,el("label",{class:"inl"},lk,"락카도"),go));
+    oh?el("p",{class:"msg"},"복귀일 미정 홀딩 중이에요. 회원이 돌아오면 '복귀 처리'를 눌러 주세요.")
+      :el("div",{class:"hrow"},from,days,...quick,el("label",{class:"inl"},lk,"락카도"),go,openGo));
 }
 function editCard(m){
   let np=null,nc=null;
@@ -943,10 +969,10 @@ function renderTM(list,box){
   const lastOf=m=>[m.gym_end,m.locker_end].filter(Boolean).sort().pop();
   const q=$("q").value.trim(),qd=q.replace(/\D/g,"");
   // 일주일 안에 끝나는 회원 (헬스·락카 중 먼저 끝나는 날 기준)
-  const soonL=members.filter(m=>{const e=upOf(m);return e&&daysLeft(e)<=7&&m.tm_by!=="X-out"&&(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))});
+  const soonL=members.filter(m=>{const e=upOf(m);return e&&daysLeft(e)<=7&&m.tm_by!=="X-out"&&!paused(m)&&(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))});
   // 만료됨: 같은 사람(이름+번호)이 이미 재등록해서 이용 중이면 뺌. X로 빼 둔 회원도 뺌
   const key=m=>m.name.trim()+"|"+(m.phone||"").replace(/\D/g,"");
-  const alive=new Set(members.filter(m=>[m.gym_end,m.locker_end].some(e=>e&&daysLeft(e)>=0)).map(key));
+  const alive=new Set(members.filter(m=>paused(m)||[m.gym_end,m.locker_end].some(e=>e&&daysLeft(e)>=0)).map(key)); // 홀딩 중이면 만료로 안 봄
   const endL=list.filter(m=>!alive.has(key(m))&&m.tm_by!=="X-out");
   list=tmMode==="soon"?soonL:tmMode==="end"?endL:[...soonL,...endL];
   const endOf=m=>upOf(m)||lastOf(m);
@@ -1036,7 +1062,7 @@ function renderAtt(box){
       el("span",{class:"tnm"},m.name),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
       el("span",{class:"atavg"},s?el("b",{},s.avg+"회"):"-",s?el("small",{},"총 "+s.n):"",el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률")),
-      el("span",{class:left!=null&&left<=7?"atwarn":""},left==null?"-":left<0?"만료":left+"일")));
+      paused(m)?el("span",{},"홀딩 중"):el("span",{class:left!=null&&left<=7?"atwarn":""},left==null?"-":left<0?"만료":left+"일")));
   });
   if(!rows.length)box.append(el("p",{class:"msg",style:"padding:14px 8px"},q?"검색에 맞는 오늘 출석이 없어요.":"오늘은 아직 출석한 회원이 없어요."));
   return 1;
@@ -1052,7 +1078,7 @@ function render(){
   const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
   const key=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return up.length?Math.min(...up):1e6-Math.max(...ends,-1e5)};
   const qd=q.replace(/\D/g,"");
-  const mstate=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?(ptLeft(m)>0?"active":"none"):!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
+  const mstate=m=>{if(paused(m))return"active";const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?(ptLeft(m)>0?"active":"none"):!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
   const list=members.filter(m=>(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
     &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))
     &&(kfilter==="all"||(kfilter==="gym"?!!m.gym_end:(m.pt_total>0&&(tfilter==="all"||(m.pt_trainer||"담당 없음")===tfilter))))).sort((a,b)=>key(a)-key(b));
@@ -1066,7 +1092,7 @@ function render(){
   $("msub").textContent=mfilter==="att"?"오늘 출석한 회원이 온 순서대로 보여요. 주 평균은 이번 등록 기간 기준이에요. 입구 출석 화면: 사이트 주소 뒤에 /checkin":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
   const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(kfilter==="pt"&&tfilter==="all"?ptGroups(list,box):list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
-  members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;
+  members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;if(paused(m)){all++;return}
     const up=ends.filter(d=>d>=0);if(!up.length){ended++;return}all++;const n=Math.min(...up);if(n<=30)d30++;if(n<=7)d7++});
   {const td=att?att.filter(a=>a.day===today()):[];$("st-today").textContent=att?new Set(td.map(a=>a.member_id)).size:"-";
    const lt=td.map(a=>a.checked_at||"").sort().pop();$("st-todaylast").textContent=!att?"출석 기능 준비 중":lt?"마지막 "+pad(new Date(lt).getHours())+":"+pad(new Date(lt).getMinutes())+" 출석":"아직 출석 없음"}
@@ -1086,7 +1112,9 @@ $("photodlg").addEventListener("click",e=>{if(e.target===$("photodlg"))$("photod
 // ── 락카 장부 ──
 const lkByNo=no=>lockers.find(r=>r.locker_no===no);
 const allNos=()=>[...new Set([...Array.from({length:LOCKER_COUNT},(_,i)=>i+1),...lockers.map(r=>r.locker_no)])].sort((a,b)=>a-b);
-function lstate(r){if(!r||!r.name)return"free";if(!r.end_date)return"used";const d=daysLeft(r.end_date);return d<0?"over":d<=7?"soon":"used"}
+// 락카 주인이 '락카도' 포함해서 복귀일 미정 홀딩 중이면 만료로 안 봄
+const lkHeld=r=>!!r&&!!r.name&&members.some(m=>m.locker_no===r.locker_no&&m.name.trim()===r.name.trim()&&paused(m)&&openHold(m).lk);
+function lstate(r){if(!r||!r.name)return"free";if(!r.end_date||lkHeld(r))return"used";const d=daysLeft(r.end_date);return d<0?"over":d<=7?"soon":"used"}
 const shortDate=s=>{const [y,m,d]=s.split("-");return (y===today().slice(0,4)?"":y.slice(2)+".")+(+m)+"."+(+d)};
 function renderLockers(){
   const nos=allNos(),q=$("lq").value.trim(),f=$("lf").value;
@@ -1104,7 +1132,7 @@ function renderLockers(){
     box.append(el("button",{type:"button",class:"lk "+(s==="free"?"empty":s==="used"?"":s)+(hit?"":" dim"),onclick:()=>openLocker(n),"aria-label":n+"번 락카"+(r&&r.name?" "+r.name:" 빈 칸")},
       el("span",{class:"no"},String(n),el("span",{class:"bn"},"번")),
       el("span",{class:"nm"},s==="free"?"빈 칸":r.name),
-      r&&r.end_date&&s!=="free"?el("span",{class:"dt"},"~"+shortDate(r.end_date)+" · "+(d<0?(-d)+"일 지남":d===0?"오늘 종료":d+"일 남음")):"",
+      r&&r.end_date&&s!=="free"?el("span",{class:"dt"},"~"+shortDate(r.end_date)+" · "+(lkHeld(r)?"홀딩 중":d<0?(-d)+"일 지남":d===0?"오늘 종료":d+"일 남음")):"",
       r&&r.note&&s!=="free"?el("span",{class:"dt"},r.note):""));
   });
   $("lkmiss").hidden=!!shown;
