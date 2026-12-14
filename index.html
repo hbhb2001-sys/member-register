@@ -382,7 +382,7 @@ a{color:var(--acc)}
     </div>
     <p class="msg okmsg" id="listmsg" hidden></p>
     <p class="sub" id="msub">만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.</p>
-    <div class="kbar" id="kbar"><div class="seg" id="kfilter"><button type="button" data-v="all" aria-pressed="true">전체 회원</button><button type="button" data-v="gym" aria-pressed="false">헬스 회원</button><button type="button" data-v="pt" aria-pressed="false">PT 회원</button></div><div class="seg tseg" id="tfilter" hidden></div></div>
+    <div class="kbar" id="kbar"><div class="seg" id="kfilter"><button type="button" data-v="all" aria-pressed="true">전체 회원</button><button type="button" data-v="gym" aria-pressed="false">헬스 회원</button><button type="button" data-v="pt" aria-pressed="false">PT 회원</button><button type="button" data-v="ptlow" aria-pressed="false" title="남은 PT가 10회 미만인 회원 (재등록 상담용)">PT 10회 미만</button></div><div class="seg tseg" id="tfilter" hidden></div></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="회원 이름, 전화번호 뒷자리로 검색" aria-label="회원 검색"></div>
     <div class="cards" id="cards"></div>
     <div class="emptybox" id="empty" hidden><div class="ci"><svg class="i"><use href="#i-userx"/></svg></div><b id="emptyt">등록된 회원이 없습니다.</b><span id="emptys">왼쪽에서 신규 회원을 등록해 주세요.</span></div>
@@ -1121,18 +1121,22 @@ function render(){
   const key=m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return up.length?Math.min(...up):1e6-Math.max(...ends,-1e5)};
   const qd=q.replace(/\D/g,"");
   const mstate=m=>{if(paused(m))return"active";const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?(ptLeft(m)>0?"active":"none"):!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
+  const ptMode=kfilter==="pt"||kfilter==="ptlow";
+  const isPtK=m=>m.pt_total>0&&(kfilter!=="ptlow"||ptLeft(m)<10); // PT 10회 미만: 남은 횟수 0~9회
   const list=members.filter(m=>(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
     &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))
-    &&(kfilter==="all"||(kfilter==="gym"?!!m.gym_end:(m.pt_total>0&&(tfilter==="all"||(m.pt_trainer||"담당 없음")===tfilter))))).sort((a,b)=>key(a)-key(b));
+    &&(kfilter==="all"||(kfilter==="gym"?!!m.gym_end:(isPtK(m)&&(tfilter==="all"||(m.pt_trainer||"담당 없음")===tfilter)))))
+    .sort(kfilter==="ptlow"?(a,b)=>ptLeft(a)-ptLeft(b)||a.name.localeCompare(b.name):(a,b)=>key(a)-key(b)); // 10회 미만은 적게 남은 순
   $("kbar").hidden=mfilter==="ended"||mfilter==="att";
   const trs=[...new Set(members.filter(m=>m.pt_total>0).map(m=>m.pt_trainer||"담당 없음"))].sort();
   if(tfilter!=="all"&&!trs.includes(tfilter))tfilter="all";
-  $("tfilter").hidden=kfilter!=="pt"||!trs.length;
-  $("tfilter").replaceChildren(...["all",...trs].map(t=>el("button",{type:"button","aria-pressed":String(tfilter===t),onclick:()=>{tfilter=t;render()}},t==="all"?"모든 선생님":t+" ("+members.filter(m=>m.pt_total>0&&(m.pt_trainer||"담당 없음")===t).length+")")));
+  $("tfilter").hidden=!ptMode||!trs.length;
+  $("tfilter").replaceChildren(...["all",...trs].map(t=>el("button",{type:"button","aria-pressed":String(tfilter===t),onclick:()=>{tfilter=t;render()}},t==="all"?"모든 선생님":t+" ("+members.filter(m=>isPtK(m)&&(m.pt_trainer||"담당 없음")===t).length+")")));
+  {const b=$("kfilter").querySelector('[data-v="ptlow"]');if(b)b.textContent="PT 10회 미만 ("+members.filter(m=>m.pt_total>0&&ptLeft(m)<10).length+")"}
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
   $("msub").textContent=mfilter==="att"?"오늘 출석한 회원이 온 순서대로 보여요. 주 평균은 이번 등록 기간 기준이에요. 입구 출석 화면: 사이트 주소 뒤에 /checkin":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
-  const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(kfilter==="pt"&&tfilter==="all"?ptGroups(list,box):list.forEach(m=>box.append(card(m))),list.length);
+  const shown=mfilter==="att"?renderAtt(box):mfilter==="ended"?renderTM(list,box):(ptMode&&tfilter==="all"?ptGroups(list,box):list.forEach(m=>box.append(card(m))),list.length);
   let all=0,d30=0,d7=0,ended=0;
   members.forEach(m=>{const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);if(!ends.length)return;if(paused(m)){all++;return}
     const up=ends.filter(d=>d>=0);if(!up.length){ended++;return}all++;const n=Math.min(...up);if(n<=30)d30++;if(n<=7)d7++});
