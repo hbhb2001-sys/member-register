@@ -242,6 +242,15 @@ body.lock{overflow:hidden}
 /* lockers */
 .lgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .lk.dim{opacity:.22}
+/* 신규 등록: 락카 배치도에서 고르기 */
+.lksel{font-size:14px;color:var(--acc)}
+.lplegend{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mute)}.lplegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:6px}.lplegend i.f{background:#fff;border:1.5px solid #4a9b5e}.lplegend i.u{background:#e4e0d8;border:1px solid #cfc7b7}
+.lmap{flex-basis:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+.lp{border:1px solid #cfc7b7;border-radius:8px;background:#e4e0d8;color:#8d8678;padding:4px 2px;min-height:44px;min-width:0;font:inherit;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.2}
+.lp b{font-size:13.5px}.lp span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lp.free{background:#fff;border:1.5px solid #4a9b5e;color:#2e6b3d}.lp.free span{color:#4a9b5e}.lp.free:hover{background:#eef7f0}
+.lp.sel,.lp.sel:hover{background:var(--acc);border-color:var(--acc);color:#fff}.lp.sel span{color:#fff}
+.lp.mine:not(.sel){outline:2px dashed var(--acc);outline-offset:-2px}
 .lk .nm,.lk .dt{overflow:hidden;text-overflow:ellipsis}
 .lk{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;text-align:left;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;transition:box-shadow .15s,transform .15s}
 .lk:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
@@ -345,7 +354,7 @@ a{color:var(--acc)}
         <div class="etc" id="gymEtc" hidden><input id="gymEtcN" inputmode="numeric" placeholder="예: 2" aria-label="헬스 기타 개월 수"><span>개월</span></div></div>
       <div class="box"><div class="bh"><span><svg class="i"><use href="#i-lock"/></svg>개인 락카</span><em id="lockerPrev"></em></div><div class="chips" id="lockerChips"></div>
         <div class="etc" id="lockerEtc" hidden><input id="lockerEtcN" inputmode="numeric" placeholder="예: 2" aria-label="락카 기타 개월 수"><span>개월</span></div>
-        <div class="etc" id="lkPick" hidden><label for="lkNo" style="margin:0;white-space:nowrap">락카 번호</label><select id="lkNo"></select><span id="lkInfo" class="opt" style="font-size:12px;color:var(--mute);flex-basis:100%">락카 장부에 바로 등록돼요</span></div></div>
+        <div class="etc" id="lkPick" hidden><label for="lkNo" style="margin:0;white-space:nowrap">락카 번호</label><select id="lkNo" hidden></select><b id="lkSel" class="lksel"></b><span class="lplegend"><i class="f"></i>빈 칸 <i class="u"></i>사용 중</span><div id="lkMap" class="lmap" role="group" aria-label="락카 배치도"></div><span id="lkInfo" class="opt" style="font-size:12px;color:var(--mute);flex-basis:100%">락카 장부에 바로 등록돼요</span></div></div>
       <div class="box"><div class="bh"><span><svg class="i"><use href="#i-users"/></svg>PT 세션</span><em id="ptPrev"></em></div><div class="chips" id="ptChips"></div>
         <div class="etc" id="ptEtc" hidden><input id="ptEtcN" inputmode="numeric" placeholder="예: 30" aria-label="PT 기타 횟수"><span>회</span></div>
         <div class="etc" id="ptTr" hidden><label for="ptTrainer" style="margin:0;white-space:nowrap">담당 선생님</label><input id="ptTrainer" list="trainers" autocomplete="off" placeholder="예: 최현빈"></div></div>
@@ -603,6 +612,13 @@ function syncPick(){
   const r=lkByNo(+s.value),info=$("lkInfo"),l=+$("locker").value;
   if(r&&r.name){const b=lkExtBase(r,st);info.textContent=(r.name.trim()===nm?"쓰던 락카예요. ":"⚠ "+r.name+" 님이 쓰는 칸이에요. ")+"만료일 "+(r.end_date||"없음")+" → "+addMonths(b,l)+" 로 연장돼요";info.style.color=r.name.trim()===nm?"var(--acc)":"#b4462f"}
   else{info.textContent="락카 장부에 바로 등록돼요";info.style.color=""}
+  // 실제 배치(7칸씩)대로 보여주고, 눌러서 고르기. 초록 = 빈 칸, 회색 = 사용 중(누르면 그 칸으로 연장)
+  const pick=+s.value;
+  $("lkSel").textContent=pick?pick+"번 선택"+(r&&r.name?" (사용 중)":""):"빈 칸 없음";
+  $("lkMap").replaceChildren(...allNos().map(n=>{const x=lkByNo(n),fr=lstate(x)==="free",me=!fr&&nm&&x.name.trim()===nm;
+    return el("button",{type:"button",class:"lp "+(fr?"free":"used")+(n===pick?" sel":"")+(me?" mine":""),"aria-pressed":String(n===pick),
+      "aria-label":n+"번 "+(fr?"빈 칸":x.name+" 사용 중"),title:fr?n+"번 빈 칸":n+"번 "+x.name+(x.end_date?" (~"+x.end_date+")":""),
+      onclick:()=>{s.value=String(n);syncPick()}},el("b",{},String(n)),el("span",{},fr?"빈 칸":x.name))}));
 }
 const syncGym=chips("gym","gymChips","gymPrev","gymEtc","미등록"),syncLocker=chips("locker","lockerChips","lockerPrev","lockerEtc","없음");
 // PT 세션 횟수: 없음 / 12·24·36·50·100회 / 기타 + 담당 선생님
