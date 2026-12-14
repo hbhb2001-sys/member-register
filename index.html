@@ -622,7 +622,11 @@ const syncPt=(()=>{
 const NEED9="PT·홀딩 칸이 아직 없어요. Supabase에서 supabase-update-9.sql을 실행해 주세요.";
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const ptLeft=m=>Math.max(0,(m.pt_total||0)-(m.pt_used||0));
-const holdsOf=m=>Array.isArray(m.holds)?m.holds:[];
+// holds 칸 하나에 헬스 홀딩과 PT 홀딩(pt:true)을 같이 저장. 헬스 쪽 계산은 PT 홀딩을 빼고 함
+const allHolds=m=>Array.isArray(m.holds)?m.holds:[];
+const holdsOf=m=>allHolds(m).filter(h=>!h.pt);
+const ptHolds=m=>allHolds(m).filter(h=>h.pt);
+const ptHoldNow=m=>ptHolds(m).find(h=>h.open&&h.from<=today()); // PT는 기간이 없어서 '쉬는 중' 표시만
 const holdNow=m=>holdsOf(m).find(h=>h.from<=today()&&(h.open||h.to>=today()));
 // 복귀일 미정 홀딩: {from, open:true, lk} — 복귀 처리할 때 쉰 날만큼 종료일을 밀고 닫음
 const openHold=m=>holdsOf(m).find(h=>h.open);
@@ -836,12 +840,41 @@ function card(m){
 // ── PT: 카드에 남은 횟수 ──
 function ptRow(m){ // PT 남은 횟수 (사용 횟수는 '수정'에서 고침)
   const left=ptLeft(m);
-  return el("div",{class:"mrow ptrow"},el("span",{class:"lbl"},"PT"),el("span",{},m.pt_total+"회 · "+(m.pt_trainer||"담당 없음")));
+  const ph=ptHoldNow(m);
+  return el("div",{class:"mrow ptrow"+(left<=3?" low":"")},el("span",{class:"lbl"},"PT"),el("b",{},left+"회 남음"),el("span",{},"("+m.pt_total+"회 중) · "+(m.pt_trainer||"담당 없음")),
+    ph?el("span",{class:"tag hold"},"⏸ PT 홀딩 · "+shortDate(ph.from)+"부터"):"");
+}
+// ── PT 홀딩: PT는 기간 없이 횟수만 있어서 '쉬는 중' 표시만 함 (헬스 홀딩과 따로) ──
+async function savePtHolds(m,pts,msg){
+  const {error}=await sb.from("members").update({holds:[...holdsOf(m),...pts]}).eq("id",m.id);
+  if(error){msg.textContent="PT 홀딩을 저장하지 못했어요: "+(/holds/.test(error.message)?NEED9:error.message);return}
+  editing=null;load();
+}
+function ptHoldSection(m,msg){
+  if(!("holds" in m))return "";
+  const pts=ptHolds(m),oh=pts.find(h=>h.open),done=pts.filter(h=>!h.open).slice(-3);
+  const from=el("input",{type:"date",value:today(),"aria-label":"PT 홀딩 시작일"});
+  const past=done.length?el("ul",{class:"plist"},...done.map(h=>el("li",{},el("span",{},h.from+" ~ "+h.to),el("span",{},h.days+"일")))):"";
+  if(oh){
+    const n=oh.from<=today()?(-daysLeft(oh.from)+1)+"일째":"예정";
+    return el("div",{class:"holdbox"},el("label",{},"PT 홀딩 · 남은 횟수는 그대로 두고 쉬는 중으로 표시해요"),past,
+      el("ul",{class:"plist"},el("li",{},el("span",{},oh.from+" ~ 복귀 시"),el("span",{},n),
+        el("button",{type:"button",class:"btn sm",onclick:()=>{if(!confirm(m.name+" 님 PT를 오늘부터 다시 시작할까요?"))return;
+          const d=Math.max(0,-daysLeft(oh.from)),rest=pts.filter(x=>x!==oh);
+          savePtHolds(m,d?[...rest,{pt:true,from:oh.from,to:addDays(oh.from,d-1),days:d}]:rest,msg)}},"PT 복귀"),
+        el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(confirm("PT 홀딩을 취소할까요?"))savePtHolds(m,pts.filter(x=>x!==oh),msg)}},"취소"))));
+  }
+  const go=el("button",{type:"button",class:"btn sm",onclick:()=>{
+    if(!from.value){msg.textContent="PT 홀딩 시작일을 골라 주세요.";return}
+    if(!confirm(m.name+" 님 PT를 "+from.value+"부터 홀딩할까요?\n남은 횟수는 그대로 두고, 돌아오면 'PT 복귀'를 누르면 돼요."))return;
+    savePtHolds(m,[...pts,{pt:true,from:from.value,open:true}],msg)}},"PT 홀딩");
+  return el("div",{class:"holdbox"},el("label",{},"PT 홀딩 · 남은 횟수는 그대로 두고 쉬는 중으로 표시해요 (헬스 홀딩과 따로)"),past,
+    el("div",{class:"hrow"},from,go));
 }
 // ── 홀딩(일시정지): 쉬는 기간만큼 헬스(선택하면 락카도) 종료일을 뒤로 미룸 ──
 async function saveHold(m,hs,from,d,withLk,msg){ // 홀딩 기록 저장 + 쉰 일수(d)만큼 종료일을 뒤로 밀기 (d=0이면 기록만)
   const sh=ps=>ps.map(p=>({...p,s:p.s&&p.s>from?addDays(p.s,d):p.s,e:p.e>=from?addDays(p.e,d):p.e}));
-  const u={holds:hs};
+  const u={holds:[...hs,...ptHolds(m)]};
   if(d){
     const gp=periodsOf(m,"gym");if(gp.length){u.gym_periods=sh(gp);u.gym_end=u.gym_periods[u.gym_periods.length-1].e}
     if(withLk){const lp=periodsOf(m,"locker");if(lp.length){u.locker_periods=sh(lp);u.locker_end=u.locker_periods[u.locker_periods.length-1].e}}
@@ -943,6 +976,7 @@ function editCard(m){
   return el("div",{class:"card edit"},el("h3",{},m.name+" 정보 수정"),
     el("div",{class:"grid"},fld("이름",name),fld("휴대폰 번호",phone),fld("접수자",staff),fld("헬스 종료일",gym),fld("락카 종료일",lock),fld("신규 / 재등록",rtype),...(hasPt?[fld("PT 총 횟수",ptT),fld("PT 사용 횟수",ptU),fld("PT 담당 선생님",ptTr)]:[])),
     holdSection(m,msg),
+    hasPt&&m.pt_total>0?ptHoldSection(m,msg):"",
     el("div",{},el("button",{type:"button",class:"btn sm ghost",onclick:()=>pf.click()},"얼굴 사진 바꾸기"),pn,pf),
     el("div",{},el("button",{type:"button",class:"btn sm ghost",onclick:()=>cf.click()},"계약서 사진 올리기/바꾸기"),cn,cf),
     el("div",{},el("label",{},"결제 내역 (합계 "+fmtWon(ps.reduce((s,p)=>s+p.amount,0))+")"),plist,el("div",{class:"ext"},pdate,pamt,pmeth,pnote,padd)),
@@ -1072,7 +1106,9 @@ $("kfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;kfilter
 function ptGroups(list,box){
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
   [...by.keys()].sort().forEach(t=>{const ms=by.get(t);
-    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명")),...ms.map(card))});
+    const held=ms.filter(ptHoldNow); // PT 홀딩 중인 회원은 선생님별 목록 맨 아래로
+    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":""))),
+      ...ms.filter(m=>!ptHoldNow(m)).map(card),...held.map(card))});
 }
 function render(){
   const q=$("q").value.trim();const box=$("cards");box.replaceChildren();
