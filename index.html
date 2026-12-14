@@ -1160,9 +1160,12 @@ $("msort").onchange=()=>{msort=$("msort").value;ls(()=>localStorage.setItem("jsp
 $("ptview").onclick=e=>{const b=e.target.closest("button");if(!b)return;ptView=b.dataset.v;ls(()=>localStorage.setItem("jspt-ptview",ptView));render()};
 const regKey=m=>(m.created||"")+"|"+(m.created_at||""); // 등록일 (같은 날이면 등록한 시각)
 let memK="all",ptK="pt"; // 탭마다 마지막으로 고른 보기 기억
-$("kfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;kfilter=b.dataset.v;if(curTab==="pt")ptK=kfilter;else memK=kfilter;tfilter="all";[...$("kfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()};
+$("kfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(curTab!=="pt"&&b.dataset.v==="pt"){ptK="pt";showTab("pt");window.scrollTo({top:0});return} // 회원 관리의 'PT 회원' = PT 관리 탭으로 바로 가기 (같은 화면을 두 번 두지 않음)
+  kfilter=b.dataset.v;if(curTab==="pt")ptK=kfilter;else memK=kfilter;tfilter="all";[...$("kfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()};
 function applyTab(){ // 회원 관리: 전체/헬스 · PT 관리: PT 전체/10회 미만 (+ 위 현황 카드·만료 필터 숨김)
   const pt=curTab==="pt";
+  if(memK==="pt"||memK==="ptlow")memK="all";
   kfilter=pt?ptK:memK;
   // 회원 관리: 전체 / 헬스 / PT(카드) · PT 관리: PT 전체 / 10회 미만 (표)
   [...$("kfilter").children].forEach(b=>{const v=b.dataset.v;b.hidden=pt?(v==="all"||v==="gym"):v==="ptlow";b.setAttribute("aria-pressed",String(v===kfilter))});
@@ -1258,7 +1261,7 @@ function render(){
   {const kb=v=>$("kfilter").querySelector('[data-v="'+v+'"]'),nPt=members.filter(m=>m.pt_total>0).length;
    kb("ptlow").textContent="PT 10회 미만 ("+members.filter(m=>m.pt_total>0&&ptLeft(m)<10).length+")";
    kb("gym").textContent="헬스 회원 ("+members.filter(m=>m.gym_end).length+")";
-   kb("pt").textContent=(curTab==="pt"?"PT 전체 (":"PT 회원 (")+nPt+")"}
+   kb("pt").textContent=curTab==="pt"?"PT 전체 ("+nPt+")":"PT 회원 ("+nPt+") →";kb("pt").title=curTab==="pt"?"":"PT 관리 탭에서 보기"}
   $("mcount").textContent=members.length+"명";
   box.classList.remove("tm");
   $("msub").textContent=mfilter==="att"?"오늘 출석한 회원이 온 순서대로 보여요. 주 평균은 이번 등록 기간 기준이에요. 입구 출석 화면: 사이트 주소 뒤에 /checkin":mfilter==="ended"?"연락한 회원은 TM ✓를 누르고, 재등록 의사를 O / X로 표시하세요. 직원 모두에게 같이 보여요.":"만료가 가까운 순서로 보여요. 카드에서 바로 재등록·수정할 수 있어요.";
