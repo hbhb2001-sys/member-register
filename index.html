@@ -342,6 +342,96 @@ a{color:var(--acc)}
 .ptt tr.ptg td{background:linear-gradient(90deg,#f6efe0,#fbf8f2)}.ptt tr.ptg b{color:var(--acc);font-family:var(--serif)}
 .ptt tbody tr:not(.ptg):not(.held):hover td{background:#fcfaf5}
 .ptnum{color:var(--acc);border-color:#e3d8c2}.ptnum.tot{color:var(--ink)}
+/* ── 등록 회원 현황판 ── */
+#view-members .panel>.phead{background:linear-gradient(180deg,#fbf8f1,#fff);border-radius:20px 20px 0 0}
+#mtitle{font-size:20px;display:flex;align-items:center}
+#mtitle::before{content:"";width:7px;height:7px;transform:rotate(45deg);background:var(--gold);margin:0 12px 0 2px;box-shadow:0 0 0 3px rgba(201,164,92,.18)}
+#msub{color:#a0977f;margin:-6px 0 14px}
+#kbar{background:#faf7f1;border:1px solid var(--line);border-radius:14px;padding:8px;gap:10px}
+#kbar .seg{background:#fff}
+.cards{gap:14px}
+/* 카드: 왼쪽 상태 색 띠 + 명조 이름 + 금색 테두리 사진 */
+#cards .card{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff 55%,#fdfaf4);padding:18px 16px 14px 20px;grid-template-columns:66px minmax(0,1fr);gap:10px 14px}
+#cards .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--stc,#e4dccb)}
+#cards .card.st-ok,#cards .card.st-pt{--stc:linear-gradient(180deg,#d8b872,#93702f)}
+#cards .card.st-warn{--stc:#e3a63c}#cards .card.st-bad{--stc:#d0563f}#cards .card.st-end{--stc:#cfc9bd}#cards .card.st-hold{--stc:#7189c9}
+#cards .card.st-end{background:linear-gradient(180deg,#fcfbf9,#f8f6f2)}
+#cards .card:hover{box-shadow:0 14px 32px rgba(30,22,8,.1)}
+#cards .card img,#cards .card .ph{width:66px;height:82px;outline:1px solid #e3d4b3;outline-offset:3px;margin:3px 0 0 3px}
+#cards .card>div>b:first-child{font-family:var(--serif);font-size:18px;letter-spacing:.3px}
+#cards .mphone{font-size:12.5px;color:#9a917f}
+#cards .mbox.nm{border-width:1px;border-radius:999px;padding:1px 10px;font-size:12px;background:#fbf5e8}
+#cards .rt{border-radius:999px}
+#cards .tag{font-weight:600;padding:2px 10px}
+#cards .card>.ext{padding-top:12px;border-top:1px solid #f1ebdf}
+#cards .card>.ext .btn{border-radius:999px;height:32px;padding:0 6px;font-weight:600}
+#cards .card>.ext .btn:not(.ghost){background:var(--dark);color:var(--gold2);border:1px solid #2d261c;box-shadow:none}
+#cards .card>.ext .btn.ghost{border-color:#e9e1d1;color:#5c5446}
+#cards .card>.ext .btn.ghost:hover{border-color:var(--acc2);color:var(--acc)}
+/* 선생님별 묶음 제목 */
+.tgrp{border-bottom:0;padding:18px 2px 4px;align-items:center}.tgrp b{font-size:17px}
+.tgrp::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--acc2),rgba(198,161,91,0))}
+.tabs{flex-wrap:wrap}
+.mname{cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;transition:text-decoration-color .15s,color .15s}
+.mname:hover,.mname:focus-visible{color:var(--acc);text-decoration-color:var(--acc2)}
+/* ── 회원 상세 화면 ── */
+.mdlg{width:min(1000px,96vw);max-height:92vh;overflow-y:auto;background:var(--bg)}
+.mdlg form{padding:0;display:block}
+.mhead{display:flex;gap:22px;align-items:center;padding:24px 28px;background:linear-gradient(180deg,#1f1a14,#16130f);color:#f3e9d4;position:relative}
+.mhead>img,.mhead>.ph{width:92px;height:114px;border-radius:14px;object-fit:cover;outline:1px solid rgba(201,164,92,.7);outline-offset:4px;flex:none;background:#2a241b;color:#8c7a55}
+.minfo{min-width:0;flex:1}
+.mrowh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mrowh h3{font-family:var(--serif);font-size:26px;color:#f6ecd6;margin:0;letter-spacing:.5px}
+.mi{font-size:13.5px;color:#cdbf9f;margin-top:4px}.mi a{color:var(--gold2);text-decoration:none}
+.mmemo2{margin-top:8px;font-size:13px;color:#efe3c6;background:rgba(201,164,92,.12);border:1px solid rgba(201,164,92,.3);border-radius:10px;padding:6px 10px;white-space:pre-line}
+.mact{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mact .btn.ghost{background:transparent;color:#e8d9b6;border-color:#4a3d29}.mact .btn.ghost:hover{background:#2a241b}
+.mact .btn.gold{background:linear-gradient(180deg,#d9b56c,#b08d4a);color:#1b1610;border:0}
+.mx{position:absolute;top:14px;right:16px;width:34px;height:34px;border-radius:50%;border:1px solid #4a3d29;background:transparent;color:#e8d9b6;font-size:15px;cursor:pointer}
+.mtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 28px 6px}
+.mtile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.mtile::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),rgba(201,164,92,0))}
+.mtile small{display:block;font-size:12px;color:var(--mute);font-weight:700}.mtile b{display:block;font-family:var(--serif);font-size:21px;margin:4px 0 2px;line-height:1.3}.mtile span{font-size:12px;color:var(--mute)}
+.mtile.warn::before{background:#e3a63c}.mtile.warn b{color:#b7791f}.mtile.bad::before{background:#d0563f}.mtile.bad b{color:#c0392b}
+.msec{padding:12px 28px 6px}.msec h4{font-family:var(--serif);font-size:16px;margin:6px 0 10px;display:flex;align-items:center;gap:8px}
+.msec h4 span{font-family:"Noto Sans KR",sans-serif;font-size:11.5px;background:var(--dark);color:var(--gold2);border-radius:999px;padding:1px 9px}
+.mcols{display:grid;grid-template-columns:3fr 2fr}
+.mtwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+.mtbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.mtbl th{background:#f5f1e8;text-align:left;padding:8px 12px;font-size:12px;color:var(--mute);font-weight:700;white-space:nowrap}
+.mtbl td{border-top:1px solid var(--line);padding:9px 12px;vertical-align:top}.mtbl td:first-child{font-weight:700;white-space:nowrap}
+.mtbl tr.bad td{color:#c0392b}
+.mempty{margin:0;padding:16px;font-size:13px;color:var(--mute);background:#fff;border:1px dashed var(--line2);border-radius:14px;text-align:center}
+.mdlg .msec:last-child{padding-bottom:26px}
+@media(max-width:760px){.mtiles{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 16px 4px}.msec{padding:10px 16px 4px}.mhead{padding:20px 16px;gap:14px;align-items:flex-start}.mhead>img,.mhead>.ph{width:70px;height:88px}.mcols{grid-template-columns:1fr}.mrowh h3{font-size:22px}}
+/* ── 대시보드 ── */
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.dmain{display:grid;gap:16px;min-width:0}
+.dcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.dcard::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),rgba(201,164,92,0))}
+.dcards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dsum{font:inherit;color:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}.dsum:hover{border-color:var(--acc2);transform:translateY(-1px)}
+.dsum.warn .dv{color:#c0392b}.dsum.warn::before{background:linear-gradient(90deg,#d0563f,rgba(208,86,63,0))}
+@media(max-width:1300px){.dcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dl{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);font-weight:700}
+.dbadge{font-style:normal;font-size:11px;background:var(--dark);color:var(--gold2);border-radius:999px;padding:1px 10px;font-weight:700}
+.dv{font-family:var(--serif);font-size:27px;font-weight:700;margin:8px 0 4px;letter-spacing:-.3px}.dv small{font-family:"Noto Sans KR",sans-serif;font-size:13px;color:var(--mute);font-weight:500}
+.dp{font-size:12.5px;color:var(--mute);margin-top:2px}.dp .up{color:#2e7d4a}.dp .down{color:#c0392b}
+.dtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.dchart svg{width:100%;height:auto;display:block}
+.dleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:0 0 8px;align-items:center}.dleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.dleg b{margin-left:auto;color:var(--ink);font-size:13.5px}
+.mbar{display:grid;grid-template-columns:96px minmax(0,1fr) 54px;gap:10px;align-items:center;width:100%;padding:9px 6px;border:0;border-bottom:1px solid #f1ebdf;background:none;font:inherit;font-size:13.5px;color:inherit;cursor:pointer;text-align:left;border-radius:8px}
+.mbar:hover{background:#faf7f1}.mbar .mbt{height:10px;background:#f2ede3;border-radius:6px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:6px}.mbar b{text-align:right;font-family:var(--serif)}
+.dlive{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+#dLive{overflow-y:auto;display:grid;gap:8px;align-content:start;padding-right:2px}
+.lrow{display:grid;grid-template-columns:50px minmax(0,1fr);gap:12px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;background:#fff}
+.lrow>img,.lrow>.ph{width:50px;height:62px;border-radius:9px;object-fit:cover}
+.lrow.st-warn{border-left-color:#e3a63c}.lrow.st-bad{border-left-color:#d0563f}.lrow.st-hold{border-left-color:#7189c9}
+.lrow.st-end{border-left-color:#c0392b;background:#fdf5f3}.lrow.st-end .le{color:#c0392b;font-weight:700}
+.lhd{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.lhd b{font-size:15px}.lt{font-size:12px;color:var(--acc);font-weight:700;white-space:nowrap}
+.lph{font-size:12px;color:var(--mute)}.le{font-size:12.5px;margin-top:2px}
+@media(max-width:1100px){.dgrid{grid-template-columns:1fr}.dlive{position:static;max-height:none}}
+@media(max-width:760px){.dcards,.dtwo{grid-template-columns:1fr}}
 /* 락카 · 기타 */
 .lk{border-radius:14px}
 .foot{letter-spacing:1.5px;color:#a69c88}
@@ -363,6 +453,7 @@ a{color:var(--acc)}
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol>
   <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 20.5h17M6.5 17v-5M11 17V7M15.5 17v-8M20 17V4.5"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M10 12.5h4"/></symbol>
 </svg>
 <header class="hero"><div class="in">
@@ -385,6 +476,7 @@ a{color:var(--acc)}
 
   <div id="app" hidden style="display:grid;gap:16px">
   <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-dash" aria-selected="false"><svg class="i"><use href="#i-chart"/></svg>대시보드</button>
     <button role="tab" id="tab-members" aria-selected="true"><svg class="i"><use href="#i-users"/></svg>회원 관리</button>
     <button role="tab" id="tab-lockers" aria-selected="false"><svg class="i"><use href="#i-grid"/></svg>락카 관리</button>
     <button role="tab" id="tab-pt" aria-selected="false"><svg class="i"><use href="#i-dumbbell"/></svg>PT 관리</button>
@@ -473,6 +565,20 @@ a{color:var(--acc)}
   </div>
   </div>
 
+  <!-- 대시보드: 시간대별 출입 · 회원 현황 · 실시간 출입 -->
+  <div class="view" id="view-dash" hidden>
+  <div class="dgrid">
+    <div class="dmain">
+      <div class="dcards" id="dTop"></div>
+      <div class="dtwo">
+        <section class="panel"><div class="phead"><h2>오늘 시간대별 출입</h2><span class="count" id="dHourN">0명</span></div><div class="dchart" id="dHours"></div></section>
+        <section class="panel"><div class="phead"><h2>회원 현황</h2><span class="count" id="dMemN">0명</span></div><div id="dMembers"></div></section>
+      </div>
+    </div>
+    <section class="panel dlive"><div class="phead"><h2>실시간 출입</h2><span class="count" id="dLiveN">0명</span></div><p class="sub" style="margin:-6px 0 10px">이름을 누르면 회원 상세 화면이 열려요.</p><div id="dLive"></div></section>
+  </div>
+  </div>
+
   <div class="view" id="view-lockers" hidden>
   <div class="stats" aria-label="락카 현황">
     <div class="stat c1"><div><div class="l">사용 중</div><div class="n"><span id="lk-used">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div></div>
@@ -523,6 +629,7 @@ a{color:var(--acc)}
     <img id="pimg" alt="">
     <div class="pcap"><b id="pname"></b><button class="btn ghost" value="close">닫기</button></div>
   </form></dialog>
+  <dialog id="mdlg" class="mdlg" aria-label="회원 상세"><form method="dialog" id="mbody"></form></dialog>
   <dialog id="attdlg" class="adlg"><form method="dialog">
     <div class="ahead"><h3 id="aname"></h3><button class="xbtn" value="close" aria-label="닫기">✕</button></div>
     <div id="abody"></div>
@@ -618,16 +725,17 @@ function showFor(session){
 }
 
 // ── 탭 ──
-// 탭 3개: 회원 관리 / 락카 관리 / PT 관리. PT 관리는 회원 화면을 PT 전용으로 바꿔서 보여줌
+// 탭 4개: 대시보드 / 회원 관리 / 락카 관리 / PT 관리. PT 관리는 회원 화면을 PT 전용으로 바꿔서 보여줌
 let curTab="members";
 function showTab(name){
-  curTab=name;const lk=name==="lockers",pt=name==="pt";
-  $("view-members").hidden=lk;$("view-lockers").hidden=!lk;
-  for(const t of ["members","lockers","pt"])$("tab-"+t).setAttribute("aria-selected",String(t===name));
+  curTab=name;const mem=name==="members"||name==="pt";
+  $("view-members").hidden=!mem;$("view-lockers").hidden=name!=="lockers";$("view-dash").hidden=name!=="dash";
+  for(const t of ["dash","members","lockers","pt"])$("tab-"+t).setAttribute("aria-selected",String(t===name));
   if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);
-  if(!lk)applyTab();
+  if(mem)applyTab();
+  if(name==="dash"&&shownUser)renderDash();
 }
-$("tab-members").onclick=()=>showTab("members");$("tab-lockers").onclick=()=>showTab("lockers");$("tab-pt").onclick=()=>showTab("pt");
+$("tab-members").onclick=()=>showTab("members");$("tab-lockers").onclick=()=>showTab("lockers");$("tab-pt").onclick=()=>showTab("pt");$("tab-dash").onclick=()=>showTab("dash");
 
 // ── 데이터 ──
 async function load(){
@@ -648,6 +756,7 @@ async function load(){
     (s||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl});
   }
   if(!editing)render();
+  if(curTab==="dash")renderDash();
 }
 
 // ── 등록 폼 꾸밈 요소 ──
@@ -890,6 +999,14 @@ async function extend(m,type,n,amt,method,memo){
 }
 // 신규 / 재등록 N회 표시
 function rtag(m){const n=m.renew_count||0;if(n>0)return el("span",{class:"rt re"},"재등록 "+n+"회");return m.reg_type?el("span",{class:"rt"+(m.reg_type==="재등록"?" re":"")},m.reg_type):""}
+// 카드 왼쪽 색 띠: ok 이용 중 / warn 30일 내 / bad 7일 내 / end 만료 / hold 홀딩 / pt PT만
+function cstate(m){
+  if(paused(m)||ptHoldNow(m))return"hold";
+  const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft),up=ends.filter(d=>d>=0);
+  if(!ends.length)return m.pt_total>0?"pt":"end";
+  if(!up.length)return m.pt_total>0&&ptLeft(m)>0?"pt":"end";
+  const n=Math.min(...up);return n<=7?"bad":n<=30?"warn":"ok";
+}
 function card(m){
   if(editing===m.id)return editCard(m);
   let armed=false;
@@ -917,7 +1034,7 @@ function card(m){
     r.end_date?(lkHeld(r)?el("span",{class:"tag hold"},"홀딩 중"):badge(r.end_date)):el("span",{class:"until"},"기간 미입력"),
     r.end_date?el("span",{class:"until"},"~ "+r.end_date+" 까지"):"")));
   const body=el("div",{},
-    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),el("div",{class:"mphone"},[m.phone,m.created?"등록 "+shortDate(m.created):""].filter(Boolean).join(" · ")),
+    nameBtn(m,"b"),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),el("div",{class:"mphone"},[m.phone,m.created?"등록 "+shortDate(m.created):""].filter(Boolean).join(" · ")),
     ...rows,
     m.memo?el("div",{class:"mmemo",title:m.memo},"📝 "+m.memo):"",
     holdNow(m)?el("div",{class:"holdl"},"⏸ 홀딩 중 · "+(holdNow(m).open?shortDate(holdNow(m).from)+"부터 · 복귀일 미정":shortDate(holdNow(m).to)+"까지"))
@@ -934,7 +1051,7 @@ function card(m){
     ?el("button",{type:"button",class:"zoom","aria-label":m.name+" 사진 크게 보기",onclick:()=>{$("pimg").src=urls[m.photo];$("pimg").alt=m.name+" 사진";$("pname").textContent=m.name+(m.phone?" ("+m.phone+")":"");$("photodlg").showModal()}},el("img",{src:urls[m.photo],alt:m.name+" 사진"}))
     :el("div",{class:"ph"},icon("users"));
   const ex=body.querySelector(":scope > .ext");if(ex)ex.remove(); // 연장 칸은 카드 아래쪽 전체 폭으로
-  return el("div",{class:"card"},pic,body,ex||"");
+  return el("div",{class:"card st-"+cstate(m)},pic,body,ex||"");
 }
 // ── PT: 카드에 남은 횟수 ──
 function ptRow(m){ // PT 남은 횟수 (사용 횟수는 '수정'에서 고침)
@@ -1195,7 +1312,7 @@ function renderAtt(box){
     const s=attStats(m),digits=(m.phone||"").replace(/\D/g,""),left=m.gym_end?daysLeft(m.gym_end):null;
     box.append(el("div",{class:"atrow"},
       el("span",{class:"attime"},el("small",{},(i+1)+""),hm(a.checked_at)),
-      el("span",{class:"tnm"},m.name),
+      nameBtn(m,"span","tnm"),
       digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음"),
       el("span",{class:"atavg"},s?el("b",{},s.avg+"회"):"-",s?el("small",{},"총 "+s.n):"",el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률")),
       paused(m)?el("span",{},"홀딩 중"):el("span",{class:left!=null&&left<=7?"atwarn":""},left==null?"-":left<0?"만료":left+"일")));
@@ -1275,7 +1392,7 @@ function ptTable(list,box){
     memo.addEventListener("keydown",e=>{if(e.key==="Escape"){memo.value=m.memo||"";memo.blur()}});
     const ph=ptHoldNow(m),digits=(m.phone||"").replace(/\D/g,"");
     return el("tr",{class:ph?"held":""},
-      el("td",{class:"ptwho"},el("b",{},m.name),ph?el("span",{class:"tag hold"},"⏸ PT 홀딩"):"",
+      el("td",{class:"ptwho"},nameBtn(m,"b"),ph?el("span",{class:"tag hold"},"⏸ PT 홀딩"):"",
         digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음")),
       el("td",{},tot),el("td",{},left),el("td",{},prog),
       el("td",{class:"ptmemocell"},memo,msg),
@@ -1333,8 +1450,146 @@ function render(){
   $("emptys").textContent=members.length?"검색어나 보기 조건을 바꿔 보세요.":"오른쪽 위 '신규 회원 등록' 버튼으로 등록해 주세요.";
 }
 $("q").oninput=render;
-showTab(location.hash==="#lockers"?"lockers":location.hash==="#pt"?"pt":"members");
+showTab(({"#lockers":"lockers","#pt":"pt","#dash":"dash"})[location.hash]||"members");
 $("photodlg").addEventListener("click",e=>{if(e.target===$("photodlg"))$("photodlg").close()}); // 바깥 누르면 닫힘
+
+// ══ 회원 상세 화면: 이름을 누르면 그 회원의 정보·이용 상품·이력·결제를 한 화면에 ══
+function nameBtn(m,tag,cls){
+  return el(tag,{class:(cls?cls+" ":"")+"mname",role:"button",tabindex:"0",title:"회원 상세 보기","aria-label":m.name+" 상세 보기",
+    onclick:e=>{e.stopPropagation();openMember(m)},onkeydown:e=>{if(e.key==="Enter"){e.preventDefault();openMember(m)}}},m.name);
+}
+const dday=e=>{const n=daysLeft(e);return n>0?"D-"+n:n===0?"D-day":"D+"+(-n)};
+const leftTxt=e=>{const n=daysLeft(e);return n<0?(-n)+"일 지남":n===0?"오늘 종료":n+"일 남음"};
+function mTable(heads,rows,empty){
+  if(!rows.length)return el("p",{class:"mempty"},empty);
+  return el("div",{class:"mtwrap"},el("table",{class:"mtbl"},el("thead",{},el("tr",{},...heads.map(h=>el("th",{},h)))),
+    el("tbody",{},...rows.map(r=>el("tr",{class:r.cls||""},...r.cells.map(c=>el("td",{},c)))))));
+}
+function openMember(m){
+  const f=$("mbody");f.replaceChildren();
+  const ps=paidFor(m.id).slice().sort((a,b)=>((b.paid_on||"")+(b.created_at||"")).localeCompare((a.paid_on||"")+(a.created_at||"")));
+  const mine=att?att.filter(a=>a.member_id===m.id).sort((x,y)=>(y.checked_at||y.day).localeCompare(x.checked_at||x.day)):null;
+  const ends=[m.gym_end,m.locker_end].filter(Boolean).sort(),up=ends.filter(e=>daysLeft(e)>=0)[0],last=ends[ends.length-1];
+  const pz=paused(m),ph=ptHoldNow(m),digits=(m.phone||"").replace(/\D/g,"");
+  const close=()=>$("mdlg").close();
+  const act=(t,fn,cls)=>el("button",{type:"button",class:"btn sm "+(cls||"ghost"),onclick:fn},t);
+  const pic=m.photo&&urls[m.photo]?el("img",{src:urls[m.photo],alt:m.name+" 사진"}):el("div",{class:"ph"},icon("users"));
+  const head=el("div",{class:"mhead"},pic,
+    el("div",{class:"minfo"},
+      el("div",{class:"mrowh"},el("h3",{},m.name),rtag(m),pz?el("span",{class:"tag hold"},"홀딩 중"):"",ph?el("span",{class:"tag hold"},"PT 홀딩"):""),
+      el("div",{class:"mi"},digits?el("a",{href:"tel:"+digits},m.phone):"번호 없음",m.created?" · 등록 "+m.created:"",m.staff?" · 접수 "+m.staff:""),
+      m.memo?el("div",{class:"mmemo2"},"📝 "+m.memo):"",
+      el("div",{class:"mact"},
+        act("재등록",()=>{close();openReg(m)},"gold"),
+        act("정보 수정",()=>{close();editMember(m)}),
+        act("출석률",()=>openAtt(m)),
+        m.contract&&urls[m.contract]?el("a",{class:"btn sm ghost",href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기"):"")),
+    el("button",{class:"mx",value:"close","aria-label":"닫기"},"✕"));
+  // 요약 4칸: 최근 방문 · 방문 일수 · 만료일 · 누적 결제
+  const tile=(l,v,s,cls)=>el("div",{class:"mtile"+(cls?" "+cls:"")},el("small",{},l),el("b",{},v),el("span",{},s||""));
+  const days=mine?new Set(mine.map(a=>a.day)).size:0;
+  const tiles=el("div",{class:"mtiles"},
+    tile("최근 방문",mine&&mine.length?ago(mine[0].day):"기록 없음",mine&&mine.length?mine[0].day:mine?"":"출석 기능 준비 중"),
+    tile("방문 일수 (최근 1년)",days+"일",m.created?"최초 등록 "+m.created:""),
+    tile(up||!last?"만료일":"만료됨",up||last||(m.pt_total>0?"PT "+ptLeft(m)+"회 남음":"-"),
+      pz?"홀딩 중 (복귀하면 연장)":up?dday(up)+" · "+leftTxt(up):last?leftTxt(last):m.pt_total>0?m.pt_total+"회 중":"",
+      !pz&&!up&&last?"bad":up&&daysLeft(up)<=7?"warn":""),
+    tile("누적 결제",fmtWon(ps.reduce((s,p)=>s+(p.amount||0),0)),ps.length+"건"));
+  // 이용 중 / 이용 완료 상품 (헬스·락카 기간, 락카 장부, PT)
+  const cur=[],done=[];
+  const per=(kind,label,p)=>{const row={cells:[kind,label+(p.m?" "+p.m+"개월":""),p.s||"-",p.e,""]};
+    if(p.e>=today()){row.cells[4]=p.s&&p.s>today()?"예약 · "+shortDate(p.s)+" 시작":pz&&kind==="헬스"?"홀딩 중":leftTxt(p.e);cur.push(row)}
+    else{row.cells[4]="종료";done.push(row)}};
+  periodsOf(m,"gym").forEach(p=>per("헬스","헬스",p));
+  const lp=periodsOf(m,"locker");lp.forEach(p=>per("락카","락카"+(m.locker_no?" "+m.locker_no+"번":""),p));
+  lockersOf(m).filter(r=>!(lp.length&&r.locker_no===m.locker_no)).forEach(r=>{
+    const row={cells:["락카","락카 "+r.locker_no+"번"+(r.months?" "+r.months+"개월":""),r.start_date||"-",r.end_date||"-",r.end_date?(lkHeld(r)?"홀딩 중":leftTxt(r.end_date)):"기간 미입력"]};
+    (!r.end_date||r.end_date>=today()?cur:done).push(row)});
+  if(m.pt_total>0){const l=ptLeft(m);
+    (l>0?cur:done).push({cells:["PT","PT "+m.pt_total+"회"+(m.pt_trainer?" · "+m.pt_trainer:""),"-","-",ph?"PT 홀딩 · "+l+"회 남음":l?l+"회 남음 ("+(m.pt_used||0)+"회 사용)":"모두 사용"]})}
+  cur.forEach(r=>{if(/지남|오늘 종료/.test(r.cells[4]))r.cls="bad"});
+  const hs=allHolds(m).slice().reverse().map(h=>({cells:[h.pt?"PT":"헬스"+(h.lk?"·락카":""),h.from,h.open?"복귀 전":h.to,h.open?(h.from<=today()?(-daysLeft(h.from)+1)+"일째":"예정"):h.days+"일"]}));
+  const pay=ps.map(p=>({cells:[p.paid_on||"-",p.kind||"-",p.note||"",p.method||"-",fmtWon(p.amount)]}));
+  const sec=(t,n,body)=>el("section",{class:"msec"},el("h4",{},t,n?el("span",{},String(n)):""),body);
+  f.append(head,tiles,
+    sec("이용 중인 상품",cur.length,mTable(["구분","상품","시작일","만료일","남은 기간"],cur,"이용 중인 상품이 없어요.")),
+    el("div",{class:"mcols"},
+      sec("이용 완료 상품",done.length,mTable(["구분","상품","시작일","만료일","상태"],done,"지난 이용 기록이 없어요.")),
+      sec("홀딩 이력",hs.length,mTable(["구분","시작","끝","기간"],hs,"홀딩한 적 없어요."))),
+    sec("결제 내역",ps.length?ps.length+"건":0,mTable(["결제일","구분","내용","방법","금액"],pay,"결제 기록이 없어요.")));
+  $("mdlg").showModal();$("mdlg").scrollTop=0;
+}
+// 상세 화면의 '정보 수정': 회원 관리 탭에서 그 회원 카드를 수정 상태로 열기
+function editMember(m){
+  goMem("all");$("q").value=m.name;editing=m.id;render();
+  setTimeout(()=>{const c=document.querySelector("#cards .card.edit");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})},60);
+}
+function goMem(f){ // 회원 관리 탭의 전체 회원 + 상태 필터로 이동
+  showTab("members");document.querySelector('#kfilter [data-v="all"]').click();$("q").value="";
+  document.querySelector('#mfilter [data-v="'+f+'"]').click();window.scrollTo({top:0});
+}
+$("mdlg").addEventListener("click",e=>{if(e.target===$("mdlg"))$("mdlg").close()});
+
+// ══ 대시보드: 시간대별 출입 · 회원 현황 · 실시간 출입 ══
+function niceStep(x){if(x<=0)return 1;const p=10**Math.floor(Math.log10(x)),f=x/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+// 쌓는 막대 그래프 (SVG). series = [[이름, 색, [값…]], …]
+function barSvg(labels,series,fmt,opt={}){
+  const W=opt.w||900,H=opt.h||230,fs=opt.fs||11,L=fs*4.6,R=8,T=12,B=26,n=labels.length,tip=opt.tip||fmt;
+  const tot=labels.map((_,i)=>series.reduce((s,x)=>s+x[2][i],0)),mx=Math.max(...tot,0);
+  let st=niceStep((mx||1)/4);if(opt.int)st=Math.max(1,Math.ceil(st));
+  const top=Math.max(st,Math.ceil(mx/st)*st),ih=H-T-B,iw=W-L-R,bw=iw/n,y=v=>T+ih-v/top*ih,every=Math.ceil(n/15);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.label||"그래프"}">`;
+  for(let v=0;v<=top+1e-9;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?"#efe8da":"#d9cdb5"}"${v?' stroke-dasharray="3 4"':""}/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="${fs}" fill="#9a917f">${fmt(v)}</text>`;
+  labels.forEach((lb,i)=>{let base=0;const x=L+i*bw+bw*.18,w=bw*.64;
+    s+=`<g><title>${lb} · 합계 ${tip(tot[i])}${series.filter(z=>z[2][i]).map(z=>"\n"+z[0]+" "+tip(z[2][i])).join("")}</title>`;
+    series.forEach(([nm,c,vals])=>{const v=vals[i];if(!v)return;const y1=y(base+v);s+=`<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(y(base)-y1,1)}" rx="2" fill="${c}"/>`;base+=v});
+    s+=`<rect x="${L+i*bw}" y="${T}" width="${bw}" height="${ih}" fill="transparent"/></g>`;
+    if(i%every===0)s+=`<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle" font-size="${fs}" fill="${opt.hl===i?"#93702f":"#9a917f"}" font-weight="${opt.hl===i?700:400}">${lb}</text>`;
+  });
+  return s+"</svg>";
+}
+function renderDash(){
+  if($("view-dash").hidden)return;
+  const td=today();
+  // 0) 요약: 오늘 출입 · 이용 중 · 7일 내 만료 · 남은 락카 (누르면 그 화면으로)
+  {const cs={ok:0,warn:0,bad:0,end:0,hold:0,pt:0};members.forEach(m=>cs[cstate(m)]++);
+   const nos=allNos(),free=nos.filter(n=>lstate(lkByNo(n))==="free").length,ta=att?att.filter(a=>a.day===td):[];
+   const last=ta.map(a=>a.checked_at||"").sort().pop();
+   const box=(t,v,s,fn,cls)=>el("button",{type:"button",class:"dcard dsum"+(cls?" "+cls:""),onclick:fn},el("div",{class:"dl"},el("span",{},t)),el("div",{class:"dv"},v),el("div",{class:"dp"},s));
+   $("dTop").replaceChildren(
+     box("오늘 출입",(att?new Set(ta.map(a=>a.member_id)).size:"-")+"명",last?"마지막 "+pad(new Date(last).getHours())+":"+pad(new Date(last).getMinutes()):"아직 출입 없음",()=>goMem("att")),
+     box("이용 중 회원",(cs.ok+cs.warn+cs.bad)+"명","홀딩 중 "+cs.hold+"명 · PT 진행 "+members.filter(m=>m.pt_total>0&&ptLeft(m)>0).length+"명",()=>goMem("active")),
+     box("7일 내 만료",cs.bad+"명","30일 내 "+(cs.warn+cs.bad)+"명 · 재등록 안내",()=>goMem("soon"),cs.bad?"warn":""),
+     box("남은 락카",free+"칸","전체 "+nos.length+"칸 · 사용 "+(nos.length-free)+"칸",()=>showTab("lockers")))}
+  // 1) 오늘 시간대별 출입
+  const todayAtt=att?att.filter(a=>a.day===td):[];
+  $("dHourN").textContent=new Set(todayAtt.map(a=>a.member_id)).size+"명";
+  if(att){const hrs=todayAtt.filter(a=>a.checked_at).map(a=>new Date(a.checked_at).getHours()),h0=Math.min(6,...hrs),hl=[],hv=[];
+    for(let h=h0;h<=23;h++){hl.push(h+"시");hv.push(hrs.filter(x=>x===h).length)}
+    $("dHours").innerHTML=barSvg(hl,[["출입","#c9a45c",hv]],v=>String(v),{w:380,h:200,fs:11,int:true,tip:v=>v+"명",hl:new Date().getHours()-h0,label:"시간대별 출입"})}
+  else $("dHours").replaceChildren(el("p",{class:"mempty"},"출석 기능 준비 중이에요."));
+  // 2) 회원 현황 (누르면 그 목록으로)
+  const cs={ok:0,warn:0,bad:0,end:0,hold:0,pt:0};members.forEach(m=>cs[cstate(m)]++);
+  const rows=[["이용 중",cs.ok+cs.warn+cs.bad,"#93702f",()=>goMem("active")],["30일 내 만료",cs.warn+cs.bad,"#e3a63c",()=>goMem("soon")],
+    ["홀딩 중",cs.hold,"#7189c9",()=>goMem("all")],["PT 진행 중",members.filter(m=>m.pt_total>0&&ptLeft(m)>0).length,"#d2ae62",()=>showTab("pt")],["만료",cs.end,"#bdb6a8",()=>goMem("ended")]];
+  const mx=Math.max(1,...rows.map(r=>r[1]));
+  $("dMemN").textContent=members.length+"명";
+  $("dMembers").replaceChildren(...rows.map(([t,n,c,fn])=>el("button",{type:"button",class:"mbar",onclick:fn,title:t+" 회원 보기"},
+    el("span",{},t),el("span",{class:"mbt"},el("i",{style:"width:"+(n/mx*100)+"%;background:"+c})),el("b",{},n+"명"))),
+    el("p",{class:"sub",style:"margin:10px 0 0"},"막대를 누르면 그 회원 목록으로 가요."));
+  // 3) 실시간 출입 (최근 순, 사진 · 만료일)
+  const byId=new Map(members.map(m=>[m.id,m]));
+  const live=todayAtt.filter(a=>byId.has(a.member_id)).sort((x,y)=>(y.checked_at||"").localeCompare(x.checked_at||""));
+  $("dLiveN").textContent=live.length+"건";
+  const hm=t=>{if(!t)return"";const d=new Date(t),h=d.getHours();return (h<12?"오전 ":"오후 ")+((h%12)||12)+":"+pad(d.getMinutes())};
+  $("dLive").replaceChildren(...(live.length?live.map(a=>{const m=byId.get(a.member_id),ends=[m.gym_end,m.locker_end].filter(Boolean).sort(),up=ends.filter(e=>daysLeft(e)>=0)[0],last=ends[ends.length-1];
+    const info=paused(m)?"⏸ 홀딩 중":up?"만료 "+up+" · "+leftTxt(up):last?"⚠ 만료됨 ("+last+")":m.pt_total>0?"PT "+ptLeft(m)+"회 남음":"이용권 없음";
+    return el("div",{class:"lrow st-"+cstate(m)},m.photo&&urls[m.photo]?el("img",{src:urls[m.photo],alt:""}):el("div",{class:"ph"},icon("users")),
+      el("div",{class:"lbody"},el("div",{class:"lhd"},nameBtn(m,"b"),el("span",{class:"lt"},hm(a.checked_at))),
+        el("div",{class:"lph"},m.phone||"번호 없음"),el("div",{class:"le"},info),
+        m.pt_total>0&&ends.length?el("div",{class:"le"},"PT "+ptLeft(m)+"회 남음"):""))})
+    :[el("p",{class:"mempty"},att?"오늘은 아직 출입한 회원이 없어요.":"출석 기능 준비 중이에요.")]));
+}
 
 // ── 락카 장부 ──
 const lkByNo=no=>lockers.find(r=>r.locker_no===no);
