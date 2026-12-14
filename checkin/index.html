@@ -51,6 +51,48 @@ input{height:50px;border-radius:12px;border:1px solid var(--line);padding:0 14px
 .foot{margin-top:26px;font-size:13px;color:#b3ab9b;text-align:center}
 .foot button{background:none;border:0;color:#b3ab9b;font:inherit;text-decoration:underline;cursor:pointer;padding:6px}
 @media(max-height:700px){.top img{height:40px}.digits span{height:62px;font-size:32px}.pad button{height:62px}}
+/* ===== 검정 & 금색 출석 화면 (관리 화면과 같은 느낌, 글씨 크게) ===== */
+:root{--gold:#c9a45c;--gold2:#e8d3a0;--line:#3a3124}
+body{background:radial-gradient(900px 600px at 50% -10%,#2c241a 0,#16130f 60%) fixed,#16130f;color:#f3e9d4}
+.top{flex-direction:column;gap:8px;margin-bottom:10px}.top img{height:92px}
+.top h1{font-size:30px;color:#f3e9d4;letter-spacing:1px;font-weight:700}.top h1 b{color:var(--gold);letter-spacing:3px}
+.sub{color:#cdbf9f;font-size:21px;margin-bottom:26px}
+.wrap{width:min(460px,100%)}
+.digits{gap:14px;margin-bottom:26px}
+.digits span{width:76px;height:90px;border-radius:16px;background:#221d16;border:2px solid var(--line);color:var(--gold2);font-size:46px}
+.digits span.on{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,164,92,.18)}
+.pad{gap:14px}
+.pad button{height:84px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,#26201a,#1d1813);color:#f6ecd6;font-size:36px}
+.pad button:active{background:#3a3022;transform:scale(.97)}
+.pad .fn{font-size:19px;color:#b9a985}
+.foot,.foot button{color:#6f6553}
+#boot{color:#e8a49a}
+/* 결과 화면: 이름 · 남은 기간을 크게 */
+.res{background:rgba(10,8,6,.78);backdrop-filter:blur(3px)}
+.res .box{width:min(640px,100%);border-radius:28px;padding:40px 34px 0;overflow:hidden;position:relative;background:#fff;color:#1f1d1a}
+.res .box::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,#d9b56c,#93702f)}
+.res.bad .box::before{background:linear-gradient(90deg,#e2735f,#b3261e)}
+.res .ic{font-size:64px;margin-bottom:8px}
+.res .nm{font-size:46px;font-weight:800;letter-spacing:-.5px;margin:0;line-height:1.2}.res .nm small{font-size:26px;font-weight:600;color:#7a7466;margin-left:4px}
+.res h2{font-size:30px;margin:6px 0 6px}
+.res p{font-size:20px}
+.res .wk{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:999px;background:#f7f0e0;color:#8a6726;font-size:19px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:24px 0 8px}
+.tile{border:2px solid #ece3d0;border-radius:20px;padding:16px 12px 14px;background:#fbf8f1}
+.tile .tl{font-size:19px;font-weight:700;color:#7a7466}
+.tile .tv{font-size:52px;font-weight:800;line-height:1.1;margin-top:4px;color:#8a6726;font-variant-numeric:tabular-nums}.tile .tv small{font-size:22px;font-weight:700;margin-left:3px}
+.tile .ts{font-size:16px;color:#9a917f;margin-top:2px}
+.tile.warn{border-color:#f0c27a;background:#fff6e5}.tile.warn .tv{color:#b86b00}
+.tile.bad{border-color:#f1aaa0;background:#fdeeec}.tile.bad .tv{color:#c0392b;font-size:40px}
+.tile.hold{border-color:#b9c6ea;background:#eef2fc}.tile.hold .tv{color:#2d4d9a;font-size:40px}
+.res .wn2{margin:6px 0 0;font-size:20px;font-weight:700;color:#b3261e}
+.res .bar{height:6px;background:#efe8da;margin:26px -34px 0}.res .bar i{display:block;height:100%;background:#c9a45c;transform-origin:left;animation:shrink linear forwards}
+.res.bad .bar i{background:#d0563f}
+@keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.res .tap{font-size:15px;color:#a39b8b;margin:10px 0 16px}
+.picks button{height:72px;font-size:28px}
+form{color:#1f1d1a;border-color:#e2d9c6}input{border-color:#e2d9c6}
+@media(max-height:760px){.top img{height:56px}.digits span{height:70px;font-size:38px}.pad button{height:66px;font-size:30px}.res .box{padding-top:28px}.tile .tv{font-size:42px}.res .nm{font-size:38px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -129,8 +171,21 @@ function done(){clearTimeout(timer);$("res").hidden=true;code="";busy=false;pain
 function result(kind,icon,title,text,ms){
   const box=$("resbox");box.replaceChildren(el("div",{class:"ic"},icon),el("h2",{},title),el("p",{},text));
   $("res").className="res "+kind;$("res").hidden=false;clearTimeout(timer);timer=setTimeout(done,ms||3500);
+  closeBar(ms||3500);
 }
-$("res").onclick=e=>{if(e.target===$("res"))done()};
+// 아래쪽 줄이 줄어들면서 자동으로 닫힘 (화면을 누르면 바로 닫힘)
+function closeBar(ms){const b=el("div",{class:"bar"},el("i",{style:"animation-duration:"+ms+"ms"}));$("resbox").append(b,el("p",{class:"tap"},"화면을 누르면 닫혀요"))}
+// 회원 출석 결과: 이름 크게 + 헬스 · 락카 · PT 남은 기간 칸
+function showMember(kind,icon,name,head,sub,tiles,ms){
+  const box=$("resbox"),warn=tiles.some(t=>t.k==="warn"||t.k==="bad");
+  box.replaceChildren(el("div",{class:"ic"},icon),el("p",{class:"nm"},name,el("small",{},"님")),el("h2",{},head),
+    sub?el("span",{class:"wk"},sub):"",
+    tiles.length?el("div",{class:"tiles"},...tiles.map(t=>el("div",{class:"tile "+(t.k||"")},el("div",{class:"tl"},t.l),el("div",{class:"tv"},t.v,t.u?el("small",{},t.u):""),t.s?el("div",{class:"ts"},t.s):""))):"",
+    warn?el("p",{class:"wn2"},"재등록은 카운터에서 안내해 드려요"):"");
+  $("res").className="res "+kind;$("res").hidden=false;clearTimeout(timer);timer=setTimeout(done,ms);closeBar(ms);
+}
+const dayTile=(l,d)=>d<0?{l,v:"종료",k:"bad",s:(-d)+"일 지남"}:d===0?{l,v:"오늘",u:"까지",k:"bad",s:"마지막 날이에요"}:{l,v:String(d),u:"일 남음",k:d<=7?"warn":""};
+$("res").onclick=e=>{if(e.target===$("res")||!$("resbox").querySelector(".picks"))done()}; // 이름 고르기 화면만 바깥을 눌러야 닫힘
 
 async function send(member){
   busy=true;
@@ -138,18 +193,17 @@ async function send(member){
   if(error){
     result("bad","⚠️","출석하지 못했어요",/checkin|function/i.test(error.message)?"출석 기능 준비가 아직 안 됐어요. 카운터에 말씀해 주세요.":"잠시 후 다시 눌러 주세요.",4000);return}
   const r=data||{};
-  // 남은 기간 · PT · 락카 안내 줄 (7일 이하는 주황, 끝난 건 빨강)
-  const notes=[],warn=[];
-  if(r.left!=null){if(r.left<0)warn.push(["bad","헬스 이용 기간이 끝났어요"]);else if(r.left<=7)warn.push(["warn","헬스 "+(r.left===0?"오늘 마지막 날이에요":r.left+"일 남았어요")]);else notes.push("헬스 "+r.left+"일 남음")}
-  if(r.pt_left>0)notes.push("PT "+r.pt_left+"회 남음");
-  if(r.locker_no!=null&&r.locker_left!=null){const t="락카 "+r.locker_no+"번 ";if(r.locker_left<0)warn.push(["bad",t+"기간이 끝났어요"]);else if(r.locker_left<=7)warn.push(["warn",t+(r.locker_left===0?"오늘 마지막 날이에요":r.locker_left+"일 남았어요")]);else notes.push(t+r.locker_left+"일 남음")}
-  const extra=()=>{const box=$("resbox");if(notes.length)box.append(el("p",{class:"nt"},notes.join(" · ")));
-    warn.forEach(([k,t])=>box.append(el("div",{class:"wn "+k},t)));if(warn.length)box.append(el("p",{class:"nt"},"재등록은 카운터에서 안내해 드려요"));};
-  const ms=warn.length?6000:3500;
-  if(r.status==="ok"){result("ok","✅",r.name+" 님 출석 완료!","이번 주 "+r.week+"번째 출석이에요",ms);extra()}
-  else if(r.status==="again"){result("ok","👍",r.name+" 님, 이미 출석했어요","오늘 출석은 기록돼 있어요 · 이번 주 "+r.week+"회",ms);extra()}
-  else if(r.status==="hold"){result("bad","⏸",r.name+" 님은 홀딩 중이에요",(r.until?r.until.slice(5).replace("-",".")+"까지 ":"")+"쉬는 기간이에요. 운동하시려면 카운터에 말씀해 주세요.",6000);extra()}
-  else if(r.status==="expired"){result("bad","⏰",r.name+" 님, 이용 기간이 끝났어요","카운터에서 재등록 안내를 받아 주세요.",6000);warn.splice(0,warn.length,...warn.filter(w=>!/헬스/.test(w[1])));notes.length=0;extra()}
+  // 헬스 · 락카 · PT 남은 기간 칸 (7일 이하는 주황, 끝난 건 빨강)
+  const tiles=[];
+  if(r.status==="hold")tiles.push({l:"헬스",v:"홀딩 중",k:"hold",s:r.until?r.until.slice(5).replace("-",".")+"까지":"복귀일 미정"});
+  else if(r.left!=null)tiles.push(dayTile("헬스",r.left));
+  if(r.locker_no!=null&&r.locker_left!=null)tiles.push(dayTile("락카 "+r.locker_no+"번",r.locker_left));
+  if(r.pt_left>0)tiles.push({l:"PT",v:String(r.pt_left),u:"회 남음",k:r.pt_left<=3?"warn":""});
+  const ms=tiles.some(t=>t.k==="warn"||t.k==="bad")?8000:5000;
+  if(r.status==="ok")showMember("ok","✅",r.name,"출석 완료!","이번 주 "+r.week+"번째 출석",tiles,ms);
+  else if(r.status==="again")showMember("ok","👍",r.name,"오늘 이미 출석했어요","이번 주 "+r.week+"회 출석",tiles,ms);
+  else if(r.status==="hold")showMember("bad","⏸",r.name,"홀딩 중이에요","운동하시려면 카운터에 말씀해 주세요",tiles,8000);
+  else if(r.status==="expired")showMember("bad","⏰",r.name,"이용 기간이 끝났어요","카운터에서 재등록 안내를 받아 주세요",tiles,8000);
   else if(r.status==="pick"){
     const box=$("resbox");
     box.replaceChildren(el("h2",{},"본인 이름을 눌러 주세요"),el("p",{},"뒷자리 "+code+" 번호가 여러 명이에요."),
