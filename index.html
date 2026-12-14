@@ -20,7 +20,7 @@
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1600px;margin:0 auto;padding:18px 16px;display:grid;gap:16px}
+.wrap{max-width:2400px;margin:0 auto;padding:18px 16px;display:grid;gap:16px}
 .wrap>*,#app>*,.view>*,.split>*{min-width:0}
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
 button,input,select{font:inherit;color:inherit}
@@ -210,7 +210,7 @@ body.lock{overflow:hidden}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 /* header */
 .hero{background:#fff;border-bottom:1px solid var(--line)}
-.hero .in{max-width:1600px;margin:0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.hero .in{max-width:2400px;margin:0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px}
 .mark{height:58px;width:auto;display:block;flex:none}
 .brand h1{font-size:19px;line-height:1.2;color:var(--ink);font-weight:700}.brand h1 span{color:var(--acc);font-weight:800;letter-spacing:1px}
@@ -811,13 +811,19 @@ function card(m){
   const ps=paidFor(m.id),total=ps.reduce((s,p)=>s+p.amount,0);
   // 헬스 + 락카를 한 묶음으로: 이름 옆 네모 하나, 종료일이 같으면 남은 기간도 한 줄
   const g=gp.cur,k=lp.cur,lkName="락카"+(m.locker_no?"("+m.locker_no+"번)":"");
-  const boxTxt=g&&k?(g.m&&g.m===k.m?"헬스+"+lkName+" "+g.m+"개월":"헬스"+(g.m?" "+g.m+"개월":"")+" + "+lkName+(k.m?" "+k.m+"개월":""))
-    :g?"헬스"+(g.m?" "+g.m+"개월":""):k?lkName+(k.m?" "+k.m+"개월":""):"";
+  // 락카 장부에만 있고 이 카드에 기간이 안 들어간 락카 (예: PT 회원으로 따로 등록된 분)
+  const lkx=lockersOf(m).filter(r=>!(k&&r.locker_no===m.locker_no));
+  const lkxTxt=lkx.map(r=>"락카("+r.locker_no+"번)").join(" + ");
+  const boxTxt=[g&&k?(g.m&&g.m===k.m?"헬스+"+lkName+" "+g.m+"개월":"헬스"+(g.m?" "+g.m+"개월":"")+" + "+lkName+(k.m?" "+k.m+"개월":""))
+    :g?"헬스"+(g.m?" "+g.m+"개월":""):k?lkName+(k.m?" "+k.m+"개월":""):"",lkxTxt].filter(Boolean).join(" + ");
   // 남은 기간 줄: 한 줄이면 종류 이름 생략(이름 옆 네모에 이미 있음), 헬스·락카 종료일이 다를 때만 이름 표시
   const pz=paused(m);
   const urow=(label,p)=>el("div",{class:"mrow"},label?el("span",{class:"lbl"},label):"",pz?el("span",{class:"tag hold"},"홀딩 중"):badge(p.e),el("span",{class:"until"},"~ "+p.e+(pz?" (복귀하면 연장)":" 까지")));
   const two=g&&k&&g.e!==k.e;
-  const rows=two?[urow("헬스",g),urow(lkName,k)]:g||k?[urow("",g||k)]:[];
+  const rows=two||((g||k)&&lkx.length)?[g?urow("헬스",g):"",k?urow(lkName,k):""]:g||k?[urow("",g||k)]:[];
+  lkx.forEach(r=>rows.push(el("div",{class:"mrow"},el("span",{class:"lbl"},"락카("+r.locker_no+"번)"),
+    r.end_date?(lkHeld(r)?el("span",{class:"tag hold"},"홀딩 중"):badge(r.end_date)):el("span",{class:"until"},"기간 미입력"),
+    r.end_date?el("span",{class:"until"},"~ "+r.end_date+" 까지"):"")));
   const body=el("div",{},
     el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),m.phone?el("div",{class:"mphone"},m.phone):"",
     ...rows,
@@ -1147,6 +1153,9 @@ $("photodlg").addEventListener("click",e=>{if(e.target===$("photodlg"))$("photod
 
 // ── 락카 장부 ──
 const lkByNo=no=>lockers.find(r=>r.locker_no===no);
+// 이 회원이 쓰는 락카: 장부 이름이 같고, 카드에 연결된 번호이거나 같은 이름 회원이 한 명뿐일 때
+const lockersOf=m=>{const nm=m.name.trim();const only=members.filter(x=>x.name.trim()===nm).length===1;
+  return lockers.filter(r=>r.name&&r.name.trim()===nm&&(r.locker_no===m.locker_no||only)).sort((a,b)=>a.locker_no-b.locker_no)};
 const allNos=()=>[...new Set([...Array.from({length:LOCKER_COUNT},(_,i)=>i+1),...lockers.map(r=>r.locker_no)])].sort((a,b)=>a-b);
 // 락카 주인이 '락카도' 포함해서 복귀일 미정 홀딩 중이면 만료로 안 봄
 const lkHeld=r=>!!r&&!!r.name&&members.some(m=>m.locker_no===r.locker_no&&m.name.trim()===r.name.trim()&&paused(m)&&openHold(m).lk);
