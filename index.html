@@ -44,6 +44,11 @@ input::placeholder{color:#b3ab9b}
 .hrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hrow input[type=date]{width:auto}.hrow input.won{width:72px}.hrow .inl{display:flex;align-items:center;gap:4px;margin:0;font-size:13px;font-weight:500}.hrow .inl input{width:auto}
 .adlg{width:min(460px,94vw)}
 .ptacts{white-space:nowrap}.ptacts .btn+.btn{margin-left:6px}
+.bbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bbar .blbl{font-size:13px;font-weight:700;color:var(--mute)}.bbar .bme{font-size:12px;color:var(--mute)}
+.bbar .seg button.fixed{cursor:default}
+.btag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#1d1a15;color:#e8d3a0;vertical-align:middle}
+.bpick{display:grid;gap:8px;justify-items:center;text-align:center;padding:40px 16px;border:1px dashed var(--line);border-radius:18px;background:#fff}.bpick span{color:var(--mute);font-size:14px}
+.sbr{font-weight:700;color:var(--ink)}
 .ptnx{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#efe7f7;color:#6a3f8f;white-space:nowrap}
 .sdlg{width:min(760px,96vw)}.sdlg form{padding:20px 22px 18px;display:grid;gap:12px}.sdlg h3{margin:0;font-size:20px;min-width:150px;text-align:center}
 .smon{display:flex;align-items:center;gap:6px}.smon .xbtn:disabled{opacity:.3;cursor:default}
@@ -406,6 +411,7 @@ a{color:var(--acc)}
     <button role="tab" id="tab-lockers" aria-selected="false"><svg class="i"><use href="#i-grid"/></svg>락카 관리</button>
     <button role="tab" id="tab-pt" aria-selected="false"><svg class="i"><use href="#i-dumbbell"/></svg>PT 관리</button>
   </nav>
+  <div class="bbar" id="bbar" hidden><span class="blbl">지점</span><div class="seg" id="bseg"></div><span class="bme" id="bme"></span></div>
   <p class="msg" id="dbwarn" hidden style="margin:0;color:#b3261e"></p>
 
   <div class="view" id="view-members">
@@ -491,6 +497,7 @@ a{color:var(--acc)}
   </div>
 
   <div class="view" id="view-lockers" hidden>
+  <div class="bpick" id="lkall" hidden><b>락카는 지점마다 따로예요.</b><span>보실 지점을 골라 주세요.</span><div class="seg" id="lkallseg"></div></div>
   <div class="stats" aria-label="락카 현황">
     <div class="stat c1"><div><div class="l">사용 중</div><div class="n"><span id="lk-used">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div></div>
     <div class="stat c4"><div><div class="l">빈 칸</div><div class="n"><span id="lk-free">0</span>칸</div></div><div class="ic"><svg class="i"><use href="#i-box"/></svg></div></div>
@@ -586,6 +593,32 @@ let attErr=""; // 출석 기록을 못 읽은 이유
 let att=null; // 출석 기록 [{member_id,day}] (supabase-update-7.sql 실행 전이면 null)
 let members=[],payments=[],lockers=[],urls={},photo=null,contract=null,editing=null,channel=null;
 const LOCKER_COUNT=49; // 기본 락카 칸 수 (칸 추가로 늘릴 수 있음)
+// ── 지점 (1·2·3호점) ── supabase-update-12.sql 실행 전이면 예전처럼 3호점만 (BRANCHED=false)
+let BRANCHED=false,MYB=3,ALLB=false,BR=3; // BR: 지금 보는 지점, 0 = 세 지점 전체 (대표 계정만)
+const BRS=[1,2,3],BN=b=>b+"호점";
+const bm=()=>BRANCHED&&BR?{branch:BR}:{}; // 읽기·고치기 조건
+const bf=()=>BRANCHED&&BR?{branch:BR}:{}; // 새로 저장할 때 지점
+const allView=()=>BRANCHED&&BR===0;
+async function loadBranch(){
+  const {data,error}=await sb.from("branch_users").select("*").maybeSingle();
+  if(error){BRANCHED=false;MYB=3;ALLB=false;BR=3;paintBranch();return}
+  BRANCHED=true;MYB=data?data.branch:3;ALLB=!!(data&&data.all_branches);
+  const s=ls(()=>localStorage.getItem("jspt-branch"),null),sv=s===null||s===""?null:+s; // 대표 계정은 마지막으로 본 지점 기억
+  BR=ALLB&&sv!==null&&(sv===0||BRS.includes(sv))?sv:MYB;
+  paintBranch();
+}
+function paintBranch(){
+  $("bbar").hidden=!BRANCHED;
+  const opts=[...BRS,...(ALLB?[0]:[])];
+  $("bseg").replaceChildren(...(ALLB?opts:[MYB]).map(b=>el("button",{type:"button","aria-pressed":String(b===BR),class:ALLB?"":"fixed",onclick:()=>{if(ALLB)setBranch(b)}},b?BN(b):"전체 보기")));
+  $("bme").textContent=ALLB?"대표 계정 · 세 지점을 볼 수 있어요":"";
+  $("lkallseg").replaceChildren(...BRS.map(b=>el("button",{type:"button",onclick:()=>setBranch(b)},BN(b))));
+  document.body.classList.toggle("allv",allView());
+}
+function setBranch(b){if(!ALLB||b===BR)return;BR=b;ls(()=>localStorage.setItem("jspt-branch",String(b)));editing=null;paintBranch();load()}
+// 전체 보기에서는 고치기 전에 그 회원의 지점으로 이동
+const goBranchBtn=m=>el("button",{type:"button",class:"btn sm",onclick:()=>{setBranch(m.branch);$("q").value=m.name}},BN(m.branch)+"에서 열기");
+const btag=m=>allView()&&m.branch?el("span",{class:"btag"},BN(m.branch)):"";
 const won=v=>+(String(v||"").replace(/\D/g,""))||0;
 const fmtWon=n=>(n||0).toLocaleString("ko-KR")+"원";
 const today=()=>iso(new Date());
@@ -627,9 +660,9 @@ function showFor(session){
   $("loginbox").hidden=!!session;$("app").hidden=!session;$("logout").hidden=!session;
   if(channel){sb.removeChannel(channel);channel=null}
   if(!session){members=[];payments=[];lockers=[];urls={};$("cards").replaceChildren();$("lgrid").replaceChildren();$("status").textContent="로그인이 필요해요.";return}
-  if((session.user.email||"")==="checkin@"+ID_DOMAIN){sb.auth.signOut();location.href="checkin/";return} // 출석 전용 계정은 출석 화면으로
+  if(/^checkin\d*@/.test(session.user.email||"")){sb.auth.signOut();location.href="checkin/";return} // 출석 전용 계정(checkin, checkin1, checkin2)은 출석 화면으로
   $("status").textContent=(session.user.email||"").replace("@"+ID_DOMAIN,"")+" 연결됨";
-  load();
+  loadBranch().catch(()=>{BRANCHED=false;BR=3;paintBranch()}).then(load);
   let t=null;const later=()=>{clearTimeout(t);t=setTimeout(load,300)};
   channel=sb.channel("jspt-live")
     .on("postgres_changes",{event:"*",schema:"public",table:"members"},later)
@@ -653,7 +686,7 @@ $("tab-members").onclick=()=>showTab("members");$("tab-lockers").onclick=()=>sho
 // ── 데이터 ──
 async function load(){
   const since=iso(new Date(Date.now()-400*864e5));
-  const [mr,pr,lr,ar]=await Promise.all([sb.from("members").select("*"),sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*"),sb.from("attendance").select("member_id,day,checked_at").gte("day",since)]);
+  const [mr,pr,lr,ar]=await Promise.all([sb.from("members").select("*").match(bm()),sb.from("payments").select("*").match(bm()).order("paid_on",{ascending:false}).order("created_at",{ascending:false}),sb.from("lockers").select("*").match(bm()),sb.from("attendance").select("member_id,day,checked_at").gte("day",since)]);
   att=ar.error?null:(ar.data||[]);attErr=ar.error?ar.error.message:"";
   if(mr.error){$("status").textContent="목록을 불러오지 못했어요: "+mr.error.message;return}
   const w=$("dbwarn");
@@ -818,7 +851,7 @@ function openReg(m,ptOnly){const p=$("regpanel");clearBad();
   else if(renewM)resetForm();
 $("regback").hidden=false;p.classList.add("open");p.setAttribute("aria-hidden","false");document.body.classList.add("lock");p.scrollTop=0;setTimeout(()=>$("name").focus({preventScroll:true}),260)}
 function closeReg(){const p=$("regpanel");p.classList.remove("open");p.setAttribute("aria-hidden","true");$("regback").hidden=true;document.body.classList.remove("lock");$("regopen").focus({preventScroll:true})}
-$("regopen").onclick=()=>openReg();$("regclose").onclick=closeReg;$("regback").onclick=closeReg;
+$("regopen").onclick=()=>{if(allView()){alert("신규 등록은 지점을 먼저 골라 주세요.\n위쪽 지점 버튼에서 1호점 · 2호점 · 3호점 중 하나를 눌러 주세요.");return}openReg()};$("regclose").onclick=closeReg;$("regback").onclick=closeReg;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("regpanel").classList.contains("open")&&!document.querySelector("dialog[open]"))closeReg()});
 let listMsgT=null;
 function showListMsg(t){const lm=$("listmsg");lm.textContent="✓ "+t;lm.hidden=false;clearTimeout(listMsgT);listMsgT=setTimeout(()=>lm.hidden=true,6000)}
@@ -854,7 +887,7 @@ $("save").onclick=async()=>{
   try{
     if(photo)pid=await upload(photo,"photo");
     if(contract)cid=await upload(contract,"contract");
-    const rec={name,phone:pd?fmtPhone(pd):null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
+    const rec={...bf(),name,phone:pd?fmtPhone(pd):null,staff:$("staff").value.trim()||null,photo:pid,contract:cid,created:iso(new Date()),
       gym_end:g?addMonths(st,g):null,gym_months:g,gym_start:g?st:null,locker_end:l?addMonths(lkBase,l):null,locker_months:l,locker_start:l?lkBase:null,reg_type:g?regT:null,
       gym_periods:g?[{s:st,e:addMonths(st,g),m:g}]:null,locker_periods:l?[{s:lkBase,e:addMonths(lkBase,l),m:l}]:null,
       renew_count:g&&regT==="재등록"?prevRenew(name,pd)+1:0};
@@ -879,13 +912,13 @@ $("save").onclick=async()=>{
     if(error&&/pt_|holds/.test(error.message))throw new Error(NEED9);
     if(error)throw error;
     let pmsg="",lmsg="";
-    if(amt||memo){const {error:pe}=await sb.from("payments").insert({member_id:ins.id,name,kind:rm?"회원 재등록":"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월"+(lkUsed?" 연장":""):"",p?"PT "+p+"회 ("+trainer+")":""].filter(Boolean).join(" + ")+(memo?" · 메모: "+memo:""),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
+    if(amt||memo){const {error:pe}=await sb.from("payments").insert({...bf(),member_id:ins.id,name,kind:rm?"회원 재등록":"회원 등록"+(g?" ("+regT+")":""),note:[g?"헬스 "+g+"개월":"",l?"락카 "+lno+"번 "+l+"개월"+(lkUsed?" 연장":""):"",p?"PT "+p+"회 ("+trainer+")":""].filter(Boolean).join(" + ")+(memo?" · 메모: "+memo:""),months:Math.max(g,l),amount:amt,method:payM,paid_on:today(),staff:rec.staff});
       if(pe)pmsg=" (결제 금액은 저장하지 못했어요: "+pe.message+")"}
     if(l){ // 락카 장부에 바로 배정
-      const {error:le}=await sb.from("lockers").upsert({locker_no:lno,name,reg_date:today(),months:l,start_date:lkUsed&&lkOld.start_date&&lkBase!==st?lkOld.start_date:lkBase,end_date:rec.locker_end,note:lkUsed?(lkOld.note||"재등록 시 연장"):"회원 등록 시 배정",staff:rec.staff,amount:null,updated_at:new Date().toISOString()});
+      const {error:le}=await sb.from("lockers").upsert({...bf(),locker_no:lno,name,reg_date:today(),months:l,start_date:lkUsed&&lkOld.start_date&&lkBase!==st?lkOld.start_date:lkBase,end_date:rec.locker_end,note:lkUsed?(lkOld.note||"재등록 시 연장"):"회원 등록 시 배정",staff:rec.staff,amount:null,updated_at:new Date().toISOString()});
       if(le){lmsg=" (락카 장부 배정 실패: "+le.message+")";alert("회원 정보는 저장됐지만 락카 장부에는 반영하지 못했어요.\n락카 관리에서 "+lno+"번 칸을 직접 고쳐 주세요.\n\n이유: "+le.message)}
       else{
-        if(lkUsed)await sb.from("members").update({locker_no:null}).eq("locker_no",lno).neq("id",ins.id); // 예전 회원 카드와 연결 해제
+        if(lkUsed)await sb.from("members").update({locker_no:null}).match(bm()).eq("locker_no",lno).neq("id",ins.id); // 예전 회원 카드와 연결 해제
         await sb.from("members").update({locker_no:lno}).eq("id",ins.id);lmsg=" · 락카 "+lno+"번 "+(lkUsed?"연장 (~"+rec.locker_end+")":"배정")}
     }
     try{localStorage.setItem("staff",rec.staff||"")}catch(e){}
@@ -927,8 +960,8 @@ async function extend(m,type,n,amt,method,memo){
   if(error){alert(/_periods|renew_count/.test(error.message)?NEED5:"연장하지 못했어요: "+error.message);return}
   const lr=type==="locker"&&m.locker_no?lkByNo(m.locker_no):null;
   if(lr&&lr.name===m.name) // 연결된 락카 장부도 같이 연장
-    await sb.from("lockers").update({reg_date:today(),months:n,start_date:base,end_date:addMonths(base,n),updated_at:new Date().toISOString()}).eq("locker_no",m.locker_no);
-  if(amt||memo){const {error:pe}=await sb.from("payments").insert({member_id:m.id,name:m.name,kind:"회원 연장",note:(type==="gym"?"헬스 ":"락카 "+(m.locker_no?m.locker_no+"번 ":""))+n+"개월"+(memo?" · 메모: "+memo:""),months:n,amount:amt,method,paid_on:today(),staff:getStaff()});
+    await sb.from("lockers").update({reg_date:today(),months:n,start_date:base,end_date:addMonths(base,n),updated_at:new Date().toISOString()}).match(bm()).eq("locker_no",m.locker_no);
+  if(amt||memo){const {error:pe}=await sb.from("payments").insert({...bf(),member_id:m.id,name:m.name,kind:"회원 연장",note:(type==="gym"?"헬스 ":"락카 "+(m.locker_no?m.locker_no+"번 ":""))+n+"개월"+(memo?" · 메모: "+memo:""),months:n,amount:amt,method,paid_on:today(),staff:getStaff()});
     if(pe)alert("연장은 됐지만 결제 금액은 저장하지 못했어요: "+pe.message)}
   load();
 }
@@ -961,7 +994,7 @@ function card(m){
     r.end_date?(lkHeld(r)?el("span",{class:"tag hold"},"홀딩 중"):badge(r.end_date)):el("span",{class:"until"},"기간 미입력"),
     r.end_date?el("span",{class:"until"},"~ "+r.end_date+" 까지"):"")));
   const body=el("div",{},
-    el("b",{},m.name),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),el("div",{class:"mphone"},[m.phone,m.created?"등록 "+shortDate(m.created):""].filter(Boolean).join(" · ")),
+    el("b",{},m.name),btag(m),boxTxt?el("span",{class:"mbox nm"},boxTxt):"",rtag(m),el("div",{class:"mphone"},[m.phone,m.created?"등록 "+shortDate(m.created):""].filter(Boolean).join(" · ")),
     ...rows,
     m.memo?el("div",{class:"mmemo",title:m.memo},"📝 "+m.memo):"",
     holdNow(m)?el("div",{class:"holdl"},"⏸ 홀딩 중 · "+(holdNow(m).open?shortDate(holdNow(m).from)+"부터 · 복귀일 미정":shortDate(holdNow(m).to)+"까지"))
@@ -973,7 +1006,7 @@ function card(m){
       lastMemo(ps)?el("button",{type:"button",class:"memob",title:"결제 메모 보기","aria-label":"결제 메모 보기","aria-expanded":"false",onclick:e=>{const b=e.currentTarget,p=b.closest(".card").querySelector(".pmemo");p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden))}},"📝"):""):"",
     lastMemo(ps)?el("div",{class:"pmemo",hidden:""},lastMemo(ps)):"",
     m.contract&&urls[m.contract]?el("div",{class:"line"},el("a",{href:urls[m.contract],target:"_blank",rel:"noopener"},"계약서 보기")):"",
-    el("div",{class:"ext"},el("button",{class:"btn sm",onclick:()=>openReg(m)},"재등록"),el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
+    allView()?el("div",{class:"ext"},goBranchBtn(m),el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률")):el("div",{class:"ext"},el("button",{class:"btn sm",onclick:()=>openReg(m)},"재등록"),el("button",{type:"button",class:"btn sm ghost attb",onclick:()=>openAtt(m)},"출석률"),el("button",{class:"btn sm ghost",onclick:()=>{editing=m.id;render()}},"수정"),del));
   const pic=m.photo&&urls[m.photo]
     ?el("button",{type:"button",class:"zoom","aria-label":m.name+" 사진 크게 보기",onclick:()=>{$("pimg").src=urls[m.photo];$("pimg").alt=m.name+" 사진";$("pname").textContent=m.name+(m.phone?" ("+m.phone+")":"");$("photodlg").showModal()}},el("img",{src:urls[m.photo],alt:m.name+" 사진"}))
     :el("div",{class:"ph"},icon("users"));
@@ -1026,7 +1059,7 @@ async function saveHold(m,hs,from,d,withLk,msg){ // 홀딩 기록 저장 + 쉰 �
   const {error}=await sb.from("members").update(u).eq("id",m.id);
   if(error){msg.textContent="홀딩하지 못했어요: "+(/holds/.test(error.message)?NEED9:error.message);return}
   if(d&&withLk&&m.locker_no){const r=lkByNo(m.locker_no);
-    if(r&&r.end_date&&r.name&&r.name.trim()===m.name.trim()&&r.end_date>=from)await sb.from("lockers").update({end_date:addDays(r.end_date,d)}).eq("locker_no",m.locker_no)}
+    if(r&&r.end_date&&r.name&&r.name.trim()===m.name.trim()&&r.end_date>=from)await sb.from("lockers").update({end_date:addDays(r.end_date,d)}).match(bm()).eq("locker_no",m.locker_no)}
   editing=null;load();
 }
 function applyHold(m,from,d,withLk,msg,undo){const hs=holdsOf(m);
@@ -1118,9 +1151,9 @@ function editCard(m){
   const padd=el("button",{type:"button",class:"btn sm",onclick:async()=>{
     const a=won(pamt.value);if(!a){msg.textContent="추가할 금액을 입력해 주세요.";return}
     if(!pmeth.value){msg.textContent="결제 방법(현금/카드)을 선택해 주세요.";return}
-    const {error}=await sb.from("payments").insert({member_id:m.id,name:m.name,kind:"기타",note:pnote.value.trim()||null,amount:a,method:pmeth.value,paid_on:pdate.value||today(),staff:getStaff()});
+    const {error}=await sb.from("payments").insert({...bf(),member_id:m.id,name:m.name,kind:"기타",note:pnote.value.trim()||null,amount:a,method:pmeth.value,paid_on:pdate.value||today(),staff:getStaff()});
     if(error){msg.textContent="결제를 추가하지 못했어요: "+error.message;return}
-    const {data}=await sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false});payments=data||payments;render();
+    const {data}=await sb.from("payments").select("*").match(bm()).order("paid_on",{ascending:false}).order("created_at",{ascending:false});payments=data||payments;render();
   }},"결제 추가");
   return el("div",{class:"card edit"},el("h3",{},m.name+" 정보 수정"),
     el("div",{class:"grid"},fld("이름",name),fld("휴대폰 번호",phone),fld("접수자",staff),fld("헬스 종료일",gym),fld("락카 종료일",lock),fld("신규 / 재등록",rtype),...(hasPt?[fld("PT 총 횟수",ptT),fld("PT 사용 횟수",ptU),fld("PT 담당 선생님",ptTr),fld("PT 재등록분 (남은 횟수 다 쓰면 시작)",ptN)]:[])),
@@ -1329,12 +1362,12 @@ function ptTable(list,box){
     memo.addEventListener("keydown",e=>{if(e.key==="Escape"){memo.value=m.memo||"";memo.blur()}});
     const ph=ptHoldNow(m),digits=(m.phone||"").replace(/\D/g,"");
     return el("tr",{class:ph?"held":""},
-      el("td",{class:"ptwho"},el("b",{},m.name),ph?el("span",{class:"tag hold"},"⏸ PT 홀딩"):"",
+      el("td",{class:"ptwho"},el("b",{},m.name),btag(m),ph?el("span",{class:"tag hold"},"⏸ PT 홀딩"):"",
         digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음")),
       el("td",{},tot),el("td",{},used),el("td",{},left),
       el("td",{},ptNextN(m)?el("span",{class:"ptnx",title:ptNext(m).map(x=>(x.d?shortDate(x.d)+" 등록 ":"")+x.n+"회"+(x.t?" ("+x.t+")":"")).join(", ")},"+"+ptNextN(m)+"회 재등록분"):el("span",{class:"tmnone"},"-")),
       el("td",{class:"ptmemocell"},memo,msg),
-      el("td",{class:"ptacts"},el("button",{type:"button",class:"btn sm",onclick:()=>{if(document.activeElement)document.activeElement.blur();openReg(m,true)}},"재등록"),
+      allView()?el("td",{class:"ptacts"},goBranchBtn(m)):el("td",{class:"ptacts"},el("button",{type:"button",class:"btn sm",onclick:()=>{if(document.activeElement)document.activeElement.blur();openReg(m,true)}},"재등록"),
         el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(document.activeElement)document.activeElement.blur();pendingRender=false;editing=m.id;render()}},"수정")));
   };
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
@@ -1399,7 +1432,7 @@ function saleSplit(list){const o={gym:0,pt:0,mix:0,lk:0,etc:0};list.forEach(p=>o
 let saleMon=null,saleK="all";
 function renderSales(){
   const mon=saleMon||thisMonth(),[y,mo]=mon.split("-").map(Number);
-  $("stitle").textContent=y+"년 "+mo+"월 매출";$("snext").disabled=mon>=thisMonth();
+  $("stitle").textContent=(allView()?"세 지점 ":BRANCHED?BN(BR)+" ":"")+y+"년 "+mo+"월 매출";$("snext").disabled=mon>=thisMonth();
   const list=payments.filter(p=>(p.paid_on||"").startsWith(mon)).sort((a,b)=>(b.paid_on||"").localeCompare(a.paid_on||"")||(b.amount||0)-(a.amount||0));
   const by=saleSplit(list),tot=list.reduce((s,p)=>s+(p.amount||0),0),meth=k=>list.filter(p=>p.method===k).reduce((s,p)=>s+(p.amount||0),0);
   const cnt=k=>list.filter(p=>saleKind(p)===k).length;
@@ -1411,6 +1444,7 @@ function renderSales(){
   const rows=list.filter(p=>saleK==="all"||saleKind(p)===saleK);
   $("sbody").replaceChildren(
     el("div",{class:"stiles"},...tiles),
+    allView()?el("p",{class:"smeth sbr"},BRS.map(b=>BN(b)+" "+fmtWon(list.filter(p=>p.branch===b).reduce((s,p)=>s+(p.amount||0),0))).join(" · ")):"",
     el("p",{class:"smeth"},"현금 "+fmtWon(meth("현금"))+" · 카드 "+fmtWon(meth("카드"))+(tot-meth("현금")-meth("카드")?" · 방법 미입력 "+fmtWon(tot-meth("현금")-meth("카드")):"")),
     rows.length?el("div",{class:"swrap"},el("table",{class:"stbl"},
       el("thead",{},el("tr",{},...["날짜","회원","구분","내용","금액"].map(h=>el("th",{},h)))),
@@ -1429,16 +1463,19 @@ showTab(location.hash==="#lockers"?"lockers":location.hash==="#pt"?"pt":"members
 $("photodlg").addEventListener("click",e=>{if(e.target===$("photodlg"))$("photodlg").close()}); // 바깥 누르면 닫힘
 
 // ── 락카 장부 ──
-const lkByNo=no=>lockers.find(r=>r.locker_no===no);
+const lkByNo=no=>lockers.find(r=>r.locker_no===no&&(!BRANCHED||!BR||r.branch===BR));
 // 이 회원이 쓰는 락카: 장부 이름이 같고, 카드에 연결된 번호이거나 같은 이름 회원이 한 명뿐일 때
 const lockersOf=m=>{const nm=m.name.trim();const only=members.filter(x=>x.name.trim()===nm).length===1;
-  return lockers.filter(r=>r.name&&r.name.trim()===nm&&(r.locker_no===m.locker_no||only)).sort((a,b)=>a.locker_no-b.locker_no)};
+  return lockers.filter(r=>r.name&&r.name.trim()===nm&&(!BRANCHED||r.branch===m.branch)&&(r.locker_no===m.locker_no||only)).sort((a,b)=>a.locker_no-b.locker_no)};
 const allNos=()=>[...new Set([...Array.from({length:LOCKER_COUNT},(_,i)=>i+1),...lockers.map(r=>r.locker_no)])].sort((a,b)=>a-b);
 // 락카 주인이 '락카도' 포함해서 복귀일 미정 홀딩 중이면 만료로 안 봄
 const lkHeld=r=>!!r&&!!r.name&&members.some(m=>m.locker_no===r.locker_no&&m.name.trim()===r.name.trim()&&paused(m)&&openHold(m).lk);
 function lstate(r){if(!r||!r.name)return"free";if(!r.end_date||lkHeld(r))return"used";const d=daysLeft(r.end_date);return d<0?"over":d<=7?"soon":"used"}
 const shortDate=s=>{const [y,m,d]=s.split("-");return (y===today().slice(0,4)?"":y.slice(2)+".")+(+m)+"."+(+d)};
 function renderLockers(){
+  // 전체 보기: 락카는 지점마다 따로라서 지점을 고르게 함
+  $("lkall").hidden=!allView();$("view-lockers").querySelectorAll(":scope>.stats,:scope>.panel").forEach(x=>x.hidden=allView());
+  if(allView())return;
   const nos=allNos(),q=$("lq").value.trim(),f=$("lf").value;
   const cnt={used:0,free:0,soon:0,over:0};
   nos.forEach(n=>{const s=lstate(lkByNo(n));cnt[s]++});
@@ -1484,7 +1521,7 @@ function openLocker(no){
 async function lkPay(kind,name,months,amount,staff,method){
   if(!amount)return"";
   const m=members.find(x=>x.name===name);
-  const {error}=await sb.from("payments").insert({member_id:m?m.id:null,locker_no:curNo,name,kind,note:curNo+"번 락카 "+months+"개월",months,amount,method:method||null,paid_on:today(),staff:staff||null});
+  const {error}=await sb.from("payments").insert({...bf(),member_id:m?m.id:null,locker_no:curNo,name,kind,note:curNo+"번 락카 "+months+"개월",months,amount,method:method||null,paid_on:today(),staff:staff||null});
   return error?" (금액 기록 실패: "+error.message+")":"";
 }
 async function lkSave(){
@@ -1497,7 +1534,7 @@ async function lkSave(){
   const rec={locker_no:curNo,name,reg_date:$("lk-reg").value||null,months:+$("lk-months").value,start_date:$("lk-start").value||null,end_date:$("lk-end").value,
     note:$("lk-note").value.trim()||null,staff:$("lk-staff").value.trim()||null,amount:won($("lk-amount").value)||null,updated_at:new Date().toISOString()};
   $("lk-save").disabled=true;msg.textContent="저장 중…";
-  const {error}=await sb.from("lockers").upsert(rec);
+  const {error}=await sb.from("lockers").upsert({...rec,...bf()});
   $("lk-save").disabled=false;
   if(error){msg.textContent="저장하지 못했어요: "+error.message;return}
   let extra="";if(newAssign)extra=await lkPay("락카 배정",name,rec.months,rec.amount,rec.staff,$("lk-method").value);
@@ -1514,7 +1551,7 @@ $("lk-ext").onclick=async()=>{
   if(a&&!meth){msg.textContent="연장 결제 방법(현금/카드)을 선택해 주세요.";return}
   $("lk-ext").disabled=true;msg.textContent="연장 중…";
   const newEnd=addMonths(base,n);
-  const {error}=await sb.from("lockers").update({reg_date:today(),months:n,start_date:base,end_date:newEnd,amount:a||r.amount,staff,updated_at:new Date().toISOString()}).eq("locker_no",curNo);
+  const {error}=await sb.from("lockers").update({reg_date:today(),months:n,start_date:base,end_date:newEnd,amount:a||r.amount,staff,updated_at:new Date().toISOString()}).match(bm()).eq("locker_no",curNo);
   $("lk-ext").disabled=false;
   if(error){msg.textContent="연장하지 못했어요: "+error.message;return}
   const lm=members.find(x=>x.locker_no===curNo&&x.name===r.name); // 연결된 회원 카드의 락카 종료일도 맞춤
@@ -1526,9 +1563,9 @@ $("lk-ext").onclick=async()=>{
 };
 $("lk-clear").onclick=async()=>{
   if(!clearArmed){clearArmed=true;$("lk-clear").textContent="한 번 더 누르면 비워요";setTimeout(()=>{clearArmed=false;$("lk-clear").textContent="비우기"},3000);return}
-  const {error}=await sb.from("lockers").update({name:null,reg_date:null,months:null,start_date:null,end_date:null,note:null,staff:null,amount:null,updated_at:new Date().toISOString()}).eq("locker_no",curNo);
+  const {error}=await sb.from("lockers").update({name:null,reg_date:null,months:null,start_date:null,end_date:null,note:null,staff:null,amount:null,updated_at:new Date().toISOString()}).match(bm()).eq("locker_no",curNo);
   if(error){$("lkmsg").textContent="비우지 못했어요: "+error.message;return}
-  await sb.from("members").update({locker_no:null}).eq("locker_no",curNo);
+  await sb.from("members").update({locker_no:null}).match(bm()).eq("locker_no",curNo);
   $("lkdlg").close();load();
 };
 $("lkadd").onclick=async()=>{
@@ -1536,7 +1573,7 @@ $("lkadd").onclick=async()=>{
   const v=prompt("추가할 락카 번호를 입력하세요.",String(next));if(v===null)return;
   const n=parseInt(v,10);if(!(n>0)){alert("1 이상의 숫자를 입력해 주세요.");return}
   if(lkByNo(n)||n<=LOCKER_COUNT){openLocker(n);return}
-  const {error}=await sb.from("lockers").insert({locker_no:n});
+  const {error}=await sb.from("lockers").insert({...bf(),locker_no:n});
   if(error){alert("칸을 추가하지 못했어요: "+error.message);return}
   await load();openLocker(n);
 };
