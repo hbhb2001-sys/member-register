@@ -43,6 +43,7 @@ input::placeholder{color:#b3ab9b}
 .holdbox{border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;display:grid;gap:8px}.holdbox .plist li{display:flex;gap:10px;align-items:center}.holdbox .plist li button{margin-left:auto}
 .hrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hrow input[type=date]{width:auto}.hrow input.won{width:72px}.hrow .inl{display:flex;align-items:center;gap:4px;margin:0;font-size:13px;font-weight:500}.hrow .inl input{width:auto}
 .adlg{width:min(460px,94vw)}
+.ptnx{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#efe7f7;color:#6a3f8f;white-space:nowrap}
 .sdlg{width:min(760px,96vw)}.sdlg form{padding:20px 22px 18px;display:grid;gap:12px}.sdlg h3{margin:0;font-size:20px;min-width:150px;text-align:center}
 .smon{display:flex;align-items:center;gap:6px}.smon .xbtn:disabled{opacity:.3;cursor:default}
 .smore{font-size:12px;font-weight:600;opacity:.7;margin-left:4px}
@@ -739,6 +740,16 @@ const syncPt=(()=>{
 const NEED9="PT·홀딩 칸이 아직 없어요. Supabase에서 supabase-update-9.sql을 실행해 주세요.";
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const ptLeft=m=>Math.max(0,(m.pt_total||0)-(m.pt_used||0));
+// PT 재등록분은 합치지 않고 '다음 등록'으로 대기 [{n:횟수,d:등록일,t:선생님}] → 지금 등록분을 다 쓰면 자동으로 시작
+const NEED11="PT 재등록분 칸이 아직 없어요. Supabase에서 supabase-update-11.sql을 실행해 주세요.";
+const ptNext=m=>Array.isArray(m.pt_next)?m.pt_next.filter(x=>x&&x.n>0):[];
+const ptNextN=m=>ptNext(m).reduce((s,x)=>s+x.n,0);
+function ptRoll(m,patch){ // 남은 횟수가 0이 되면 다음 등록분 시작
+  const tot="pt_total" in patch?patch.pt_total:m.pt_total,used="pt_used" in patch?patch.pt_used:m.pt_used;
+  const nx="pt_next" in patch?(patch.pt_next||[]).filter(x=>x&&x.n>0):ptNext(m);
+  if((tot||0)-(used||0)>0||!nx.length)return patch;
+  return {...patch,pt_total:nx[0].n,pt_used:0,pt_next:nx.slice(1),pt_trainer:nx[0].t||("pt_trainer" in patch?patch.pt_trainer:m.pt_trainer)||null};
+}
 // holds 칸 하나에 헬스 홀딩과 PT 홀딩(pt:true)을 같이 저장. 헬스 쪽 계산은 PT 홀딩을 빼고 함
 const allHolds=m=>Array.isArray(m.holds)?m.holds:[];
 const holdsOf=m=>allHolds(m).filter(h=>!h.pt);
@@ -851,12 +862,17 @@ $("save").onclick=async()=>{
       if(pid)u.photo=pid;if(cid)u.contract=cid;
       if(g)Object.assign(u,{gym_end:rec.gym_end,gym_months:g,gym_periods:addPeriod(rm,"gym",st,g),renew_count:(rm.renew_count||0)+1,reg_type:"재등록"});
       if(l)Object.assign(u,{locker_end:rec.locker_end,locker_months:l,locker_periods:addPeriod(rm,"locker",lkBase,l)});
-      if(p)Object.assign(u,{pt_total:(rm.pt_total||0)+p,pt_trainer:trainer});
+      if(p){ // 지금 PT가 남아 있으면 합치지 않고 '다음 등록'으로 대기
+        const nx=ptNext(rm);
+        if(rm.pt_total>0&&(ptLeft(rm)>0||nx.length))u.pt_next=[...nx,{n:p,d:today(),t:trainer||null}];
+        else Object.assign(u,{pt_total:p,pt_used:0,pt_trainer:trainer});
+      }
       ({error}=await sb.from("members").update(u).eq("id",rm.id));ins={id:rm.id};
       if(!error&&pid&&rm.photo)removeFiles([rm.photo]).catch(()=>{});
     }else ({data:ins,error}=await sb.from("members").insert(rec).select("id").single());
     if(error&&/reg_type/.test(error.message))throw new Error("신규/재등록 칸이 아직 없어요. Supabase에서 supabase-update-4.sql을 실행해 주세요.");
     if(error&&/_periods|renew_count/.test(error.message))throw new Error(NEED5);
+    if(error&&/pt_next/.test(error.message))throw new Error(NEED11);
     if(error&&/pt_|holds/.test(error.message))throw new Error(NEED9);
     if(error)throw error;
     let pmsg="",lmsg="";
@@ -966,6 +982,7 @@ function ptRow(m){ // PT 남은 횟수 (사용 횟수는 '수정'에서 고침)
   const left=ptLeft(m);
   const ph=ptHoldNow(m);
   return el("div",{class:"mrow ptrow"+(left<=3?" low":"")},el("span",{class:"lbl"},"PT"),el("b",{},left+"회 남음"),el("span",{},"("+m.pt_total+"회 중) · "+(m.pt_trainer||"담당 없음")),
+    ptNextN(m)?el("span",{class:"tag ptnx",title:ptNext(m).map(x=>(x.d?shortDate(x.d)+" 등록 ":"")+x.n+"회"+(x.t?" ("+x.t+")":"")).join(", ")},"재등록분 "+ptNextN(m)+"회"):"",
     ph?el("span",{class:"tag hold"},"⏸ PT 홀딩 · "+shortDate(ph.from)+"부터"):"");
 }
 // ── PT 홀딩: PT는 기간 없이 횟수만 있어서 '쉬는 중' 표시만 함 (헬스 홀딩과 따로) ──
@@ -1054,7 +1071,7 @@ function editCard(m){
   phone.addEventListener("input",()=>{phone.value=fmtPhone(phone.value)});
   const gym=el("input",{type:"date",value:m.gym_end||""}),lock=el("input",{type:"date",value:m.locker_end||""});
   const hasPt="pt_total" in m;
-  const ptT=el("input",{inputmode:"numeric",value:String(m.pt_total||0)}),ptU=el("input",{inputmode:"numeric",value:String(m.pt_used||0)}),ptTr=el("input",{list:"trainers",value:m.pt_trainer||"",placeholder:"담당 선생님"});
+  const ptT=el("input",{inputmode:"numeric",value:String(m.pt_total||0)}),ptU=el("input",{inputmode:"numeric",value:String(m.pt_used||0)}),ptTr=el("input",{list:"trainers",value:m.pt_trainer||"",placeholder:"담당 선생님"}),ptN=el("input",{inputmode:"numeric",value:String(ptNextN(m)),title:"지금 횟수를 다 쓰면 이어서 시작할 횟수"});
   const rtype=el("select",{},el("option",{value:""},"선택 안 함"),el("option",{},"신규"),el("option",{},"재등록"));rtype.value=m.reg_type||"";
   const hasMemo="memo" in m,memo=el("textarea",{rows:"2",placeholder:"특이사항 (예: 허리 디스크, 다이어트 목표 -5kg)"});memo.value=m.memo||"";
   const pn=el("span",{class:"msg"},m.photo?" 현재 사진 있음":" 사진 없음"),cn=el("span",{class:"msg"},m.contract?" 현재 계약서 있음":" 계약서 없음");
@@ -1071,7 +1088,10 @@ function editCard(m){
     let up=null,uc=null;
     try{
       const u={name:n,phone:phone.value.trim()||null,staff:staff.value.trim()||null,gym_end:gym.value||null,locker_end:lock.value||null,reg_type:rtype.value||null};
-      if(hasPt)Object.assign(u,{pt_total:pT,pt_used:pU,pt_trainer:ptTr.value.trim()||null});
+      if(hasPt){Object.assign(u,{pt_total:pT,pt_used:pU,pt_trainer:ptTr.value.trim()||null});
+        const nN=won(ptN.value),f=ptNext(m)[0]||{};
+        if(nN!==ptNextN(m))u.pt_next=nN?[{n:nN,d:f.d||today(),t:f.t||null}]:[];
+        Object.assign(u,ptRoll(m,u))}
       if(hasMemo)u.memo=memo.value.trim()||null;
       for(const [t,v] of [["gym",u.gym_end],["locker",u.locker_end]]) // 종료일을 직접 고치면 마지막 기간도 맞춤
         if(Array.isArray(m[t+"_periods"])&&v!==m[t+"_end"])u[t+"_periods"]=v?m[t+"_periods"].map((p,i,a)=>i===a.length-1?{...p,e:v}:p):null;
@@ -1080,7 +1100,7 @@ function editCard(m){
       const {error}=await sb.from("members").update(u).eq("id",m.id);if(error)throw error;
       await removeFiles([up&&m.photo,uc&&m.contract]).catch(()=>{});
       editing=null;load();
-    }catch(err){await removeFiles([up,uc]).catch(()=>{});msg.textContent="저장하지 못했어요: "+errText(err);save.disabled=false}
+    }catch(err){await removeFiles([up,uc]).catch(()=>{});msg.textContent=/pt_next/.test(errText(err))?NEED11:"저장하지 못했어요: "+errText(err);save.disabled=false}
   }},"저장");
   const cancel=el("button",{class:"btn ghost",onclick:()=>{editing=null;render()}},"취소");
   // 결제 내역: 보기, 추가, 잘못 넣은 것 삭제
@@ -1100,7 +1120,7 @@ function editCard(m){
     const {data}=await sb.from("payments").select("*").order("paid_on",{ascending:false}).order("created_at",{ascending:false});payments=data||payments;render();
   }},"결제 추가");
   return el("div",{class:"card edit"},el("h3",{},m.name+" 정보 수정"),
-    el("div",{class:"grid"},fld("이름",name),fld("휴대폰 번호",phone),fld("접수자",staff),fld("헬스 종료일",gym),fld("락카 종료일",lock),fld("신규 / 재등록",rtype),...(hasPt?[fld("PT 총 횟수",ptT),fld("PT 사용 횟수",ptU),fld("PT 담당 선생님",ptTr)]:[])),
+    el("div",{class:"grid"},fld("이름",name),fld("휴대폰 번호",phone),fld("접수자",staff),fld("헬스 종료일",gym),fld("락카 종료일",lock),fld("신규 / 재등록",rtype),...(hasPt?[fld("PT 총 횟수",ptT),fld("PT 사용 횟수",ptU),fld("PT 담당 선생님",ptTr),fld("PT 재등록분 (남은 횟수 다 쓰면 시작)",ptN)]:[])),
     hasMemo?el("div",{},el("label",{},"메모 (특이사항)"),memo):"",
     holdSection(m,msg),
     hasPt&&m.pt_total>0?ptHoldSection(m,msg):"",
@@ -1272,11 +1292,11 @@ async function ptQuick(m,patch,cellMsg){ // 바로 저장 (실패하면 되돌�
 function ptTable(list,box){
   box.classList.add("tm");
   const hasMemo=!members.length||members.some(m=>"memo" in m);
-  const head=el("tr",{},...["회원","총 횟수","남은 횟수","진행","메모 (특이사항)",""].map(t=>el("th",{},t)));
+  const head=el("tr",{},...["회원","총 횟수","남은 횟수","재등록분","진행","메모 (특이사항)",""].map(t=>el("th",{},t)));
   const tbody=el("tbody",{});
   const nextIn=(inp,col,dir)=>{const all=[...tbody.querySelectorAll('[data-col="'+col+'"]')];const i=all.indexOf(inp);const n=all[i+dir];if(n){n.focus();n.select&&n.select()}else inp.blur()};
   const row=m=>{
-    if(editing===m.id)return el("tr",{},el("td",{colspan:"6"},editCard(m)));
+    if(editing===m.id)return el("tr",{},el("td",{colspan:"7"},editCard(m)));
     const msg=el("span",{class:"ptmsg"}),prog=el("span",{class:"ptprog"});
     const left=el("input",{class:"ptnum","data-col":"left",inputmode:"numeric","aria-label":m.name+" 남은 횟수"});
     const tot=el("input",{class:"ptnum tot","data-col":"tot",inputmode:"numeric","aria-label":m.name+" 총 횟수"});
@@ -1285,7 +1305,8 @@ function ptTable(list,box){
     const commit=async()=>{const t=m.pt_total||0,lv=left.value.trim()===""?ptLeft(m):won(left.value),tv=tot.value.trim()===""?t:won(tot.value);
       if(tv===t&&lv===ptLeft(m)){paint();return}
       if(lv>tv){msg.textContent="남은 횟수가 총 횟수보다 많아요";msg.className="ptmsg err";paint();return}
-      await ptQuick(m,{pt_total:tv,pt_used:tv-lv},msg);paint()};
+      const patch=ptRoll(m,{pt_total:tv,pt_used:tv-lv}),rolled="pt_next" in patch;
+      if(await ptQuick(m,patch,msg)&&rolled){msg.textContent="✓ 재등록분 "+patch.pt_total+"회 시작";render()}else paint()};
     for(const inp of [left,tot]){
       inp.addEventListener("focus",()=>inp.select());
       inp.addEventListener("input",()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,3)});
@@ -1302,13 +1323,15 @@ function ptTable(list,box){
     return el("tr",{class:ph?"held":""},
       el("td",{class:"ptwho"},el("b",{},m.name),ph?el("span",{class:"tag hold"},"⏸ PT 홀딩"):"",
         digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음")),
-      el("td",{},tot),el("td",{},left),el("td",{},prog),
+      el("td",{},tot),el("td",{},left),
+      el("td",{},ptNextN(m)?el("span",{class:"ptnx",title:ptNext(m).map(x=>(x.d?shortDate(x.d)+" 등록 ":"")+x.n+"회"+(x.t?" ("+x.t+")":"")).join(", ")},"+"+ptNextN(m)+"회 재등록분"):el("span",{class:"tmnone"},"-")),
+      el("td",{},prog),
       el("td",{class:"ptmemocell"},memo,msg),
       el("td",{},el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(document.activeElement)document.activeElement.blur();pendingRender=false;editing=m.id;render()}},"수정")));
   };
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
   [...by.keys()].sort().forEach(t=>{const ms=by.get(t),held=ms.filter(ptHoldNow);
-    tbody.append(el("tr",{class:"ptg"},el("td",{colspan:"6"},el("b",{},t+" 선생님"),el("span",{}," "+ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":"")))),
+    tbody.append(el("tr",{class:"ptg"},el("td",{colspan:"7"},el("b",{},t+" 선생님"),el("span",{}," "+ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":"")))),
       ...ms.filter(m=>!ptHoldNow(m)).map(row),...held.map(row))});
   box.append(el("p",{class:"pthint"},"남은 횟수·총 횟수를 누르고 숫자만 입력하면 바로 저장돼요 (Enter = 저장 후 아래 칸). 메모는 칸을 벗어나면 저장돼요."+(hasMemo?"":" ⚠ "+NEED10)),
     el("div",{class:"pttwrap"},el("table",{class:"ptt"},el("thead",{},head),tbody)));
@@ -1322,7 +1345,7 @@ function render(){
   const qd=q.replace(/\D/g,"");
   const mstate=m=>{if(paused(m))return"active";const ends=[m.gym_end,m.locker_end].filter(Boolean).map(daysLeft);const up=ends.filter(d=>d>=0);return !ends.length?(ptLeft(m)>0?"active":"none"):!up.length?"ended":Math.min(...up)<=30?"soon":"active"};
   const ptMode=kfilter==="pt"||kfilter==="ptlow"||kfilter==="ptend";
-  const isPtK=m=>m.pt_total>0&&(kfilter==="ptlow"?ptLeft(m)>0&&ptLeft(m)<10:kfilter==="ptend"?ptLeft(m)<=0:true); // PT 10회 미만: 1~9회 · PT 끝난 회원: 0회
+  const isPtK=m=>m.pt_total>0&&(kfilter==="ptlow"?ptLeft(m)>0&&ptLeft(m)<10&&!ptNextN(m):kfilter==="ptend"?ptLeft(m)<=0&&!ptNextN(m):true); // PT 10회 미만: 1~9회 · PT 끝난 회원: 0회
   const list=members.filter(m=>(!q||m.name.includes(q)||(qd.length>=3&&(m.phone||"").replace(/\D/g,"").includes(qd)))
     &&(mfilter==="all"||mfilter==="att"||mstate(m)===mfilter||(mfilter==="active"&&mstate(m)==="soon"))
     &&(kfilter==="all"||(kfilter==="gym"?!!m.gym_end:(isPtK(m)&&(tfilter==="all"||(m.pt_trainer||"담당 없음")===tfilter)))))
@@ -1335,8 +1358,8 @@ function render(){
   $("tfilter").hidden=!ptMode||!trs.length;
   $("tfilter").replaceChildren(...["all",...trs].map(t=>el("button",{type:"button","aria-pressed":String(tfilter===t),onclick:()=>{tfilter=t;render()}},t==="all"?"모든 선생님":t+" ("+members.filter(m=>isPtK(m)&&(m.pt_trainer||"담당 없음")===t).length+")")));
   {const kb=v=>$("kfilter").querySelector('[data-v="'+v+'"]'),nPt=members.filter(m=>m.pt_total>0).length;
-   kb("ptlow").textContent="PT 10회 미만 ("+members.filter(m=>m.pt_total>0&&ptLeft(m)>0&&ptLeft(m)<10).length+")";
-   kb("ptend").textContent="PT 끝난 회원 ("+members.filter(m=>m.pt_total>0&&ptLeft(m)<=0).length+")";
+   kb("ptlow").textContent="PT 10회 미만 ("+members.filter(m=>m.pt_total>0&&ptLeft(m)>0&&ptLeft(m)<10&&!ptNextN(m)).length+")";
+   kb("ptend").textContent="PT 끝난 회원 ("+members.filter(m=>m.pt_total>0&&ptLeft(m)<=0&&!ptNextN(m)).length+")";
    kb("gym").textContent="헬스 회원 ("+members.filter(m=>m.gym_end).length+")";
    kb("pt").textContent=curTab==="pt"?"PT 전체 ("+nPt+")":"PT 회원 ("+nPt+") →";kb("pt").title=curTab==="pt"?"":"PT 관리 탭에서 보기"}
   $("mcount").textContent=members.length+"명";
