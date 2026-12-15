@@ -43,6 +43,7 @@ input::placeholder{color:#b3ab9b}
 .holdbox{border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;display:grid;gap:8px}.holdbox .plist li{display:flex;gap:10px;align-items:center}.holdbox .plist li button{margin-left:auto}
 .hrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hrow input[type=date]{width:auto}.hrow input.won{width:72px}.hrow .inl{display:flex;align-items:center;gap:4px;margin:0;font-size:13px;font-weight:500}.hrow .inl input{width:auto}
 .adlg{width:min(460px,94vw)}
+.ptacts{white-space:nowrap}.ptacts .btn+.btn{margin-left:6px}
 .ptnx{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#efe7f7;color:#6a3f8f;white-space:nowrap}
 .sdlg{width:min(760px,96vw)}.sdlg form{padding:20px 22px 18px;display:grid;gap:12px}.sdlg h3{margin:0;font-size:20px;min-width:150px;text-align:center}
 .smon{display:flex;align-items:center;gap:6px}.smon .xbtn:disabled{opacity:.3;cursor:default}
@@ -808,10 +809,12 @@ $("mfilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;mfilter
 $("st-todaybox").onclick=()=>{document.querySelector('#mfilter [data-v=att]').click();$("cards").scrollIntoView({behavior:"smooth",block:"start"})};
 $("lseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("lf").value=b.dataset.v;[...$("lseg").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderLockers()};
 // ── 신규 등록 창 (오른쪽에서 열림) ──
-function openReg(m){const p=$("regpanel");clearBad();
+function openReg(m,ptOnly){const p=$("regpanel");clearBad();
   if(m&&m.id){resetForm();setRenew(m);$("name").value=m.name;$("phone").value=m.phone||"";
     $("start").value=m.gym_end&&daysLeft(m.gym_end)>=0?m.gym_end:today();$("start").dispatchEvent(new Event("change"));
-    $("regType").children[1].click();$("ptTrainer").value=m.pt_trainer||"";syncPick()}
+    $("regType").children[1].click();$("ptTrainer").value=m.pt_trainer||"";
+    if(ptOnly){syncGym(0);syncLocker(0)} // PT 관리에서 누른 재등록: 헬스·락카는 없음으로 시작 (필요하면 고르면 됨)
+    syncPick()}
   else if(renewM)resetForm();
 $("regback").hidden=false;p.classList.add("open");p.setAttribute("aria-hidden","false");document.body.classList.add("lock");p.scrollTop=0;setTimeout(()=>$("name").focus({preventScroll:true}),260)}
 function closeReg(){const p=$("regpanel");p.classList.remove("open");p.setAttribute("aria-hidden","true");$("regback").hidden=true;document.body.classList.remove("lock");$("regopen").focus({preventScroll:true})}
@@ -1292,22 +1295,27 @@ async function ptQuick(m,patch,cellMsg){ // 바로 저장 (실패하면 되돌�
 function ptTable(list,box){
   box.classList.add("tm");
   const hasMemo=!members.length||members.some(m=>"memo" in m);
-  const head=el("tr",{},...["회원","총 횟수","남은 횟수","재등록분","진행","메모 (특이사항)",""].map(t=>el("th",{},t)));
+  const head=el("tr",{},...["회원","총 횟수","진행 횟수","남은 횟수","재등록분","메모 (특이사항)",""].map(t=>el("th",{},t)));
   const tbody=el("tbody",{});
   const nextIn=(inp,col,dir)=>{const all=[...tbody.querySelectorAll('[data-col="'+col+'"]')];const i=all.indexOf(inp);const n=all[i+dir];if(n){n.focus();n.select&&n.select()}else inp.blur()};
   const row=m=>{
     if(editing===m.id)return el("tr",{},el("td",{colspan:"7"},editCard(m)));
-    const msg=el("span",{class:"ptmsg"}),prog=el("span",{class:"ptprog"});
+    const msg=el("span",{class:"ptmsg"});
+    const used=el("input",{class:"ptnum used","data-col":"used",inputmode:"numeric","aria-label":m.name+" 진행 횟수"});
     const left=el("input",{class:"ptnum","data-col":"left",inputmode:"numeric","aria-label":m.name+" 남은 횟수"});
     const tot=el("input",{class:"ptnum tot","data-col":"tot",inputmode:"numeric","aria-label":m.name+" 총 횟수"});
-    const paint=()=>{const l=ptLeft(m);left.value=String(l);tot.value=String(m.pt_total||0);left.classList.toggle("low",l<=3);prog.textContent=(m.pt_used||0)+" / "+(m.pt_total||0)};
+    const paint=()=>{const l=ptLeft(m);left.value=String(l);tot.value=String(m.pt_total||0);left.classList.toggle("low",l<=3);used.value=String(m.pt_used||0)};
     paint();
-    const commit=async()=>{const t=m.pt_total||0,lv=left.value.trim()===""?ptLeft(m):won(left.value),tv=tot.value.trim()===""?t:won(tot.value);
+    const commit=async()=>{const t=m.pt_total||0,tv=tot.value.trim()===""?t:won(tot.value),uv=used.value.trim()===""?(m.pt_used||0):won(used.value);
+      let lv=left.value.trim()===""?ptLeft(m):won(left.value);
+      if(uv!==(m.pt_used||0)&&lv===ptLeft(m))lv=tv-uv; // 진행 횟수를 고치면 남은 횟수 자동 계산
+      else if(tv!==t&&lv===ptLeft(m)&&uv===(m.pt_used||0))lv=tv-uv; // 총 횟수만 고치면 진행 횟수 그대로
       if(tv===t&&lv===ptLeft(m)){paint();return}
+      if(lv<0){msg.textContent="진행 횟수가 총 횟수보다 많아요";msg.className="ptmsg err";paint();return}
       if(lv>tv){msg.textContent="남은 횟수가 총 횟수보다 많아요";msg.className="ptmsg err";paint();return}
       const patch=ptRoll(m,{pt_total:tv,pt_used:tv-lv}),rolled="pt_next" in patch;
       if(await ptQuick(m,patch,msg)&&rolled){msg.textContent="✓ 재등록분 "+patch.pt_total+"회 시작";render()}else paint()};
-    for(const inp of [left,tot]){
+    for(const inp of [left,used,tot]){
       inp.addEventListener("focus",()=>inp.select());
       inp.addEventListener("input",()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,3)});
       inp.addEventListener("change",commit);
@@ -1323,17 +1331,17 @@ function ptTable(list,box){
     return el("tr",{class:ph?"held":""},
       el("td",{class:"ptwho"},el("b",{},m.name),ph?el("span",{class:"tag hold"},"⏸ PT 홀딩"):"",
         digits?el("a",{class:"tmtel",href:"tel:"+digits},m.phone):el("span",{class:"tmnone"},"번호 없음")),
-      el("td",{},tot),el("td",{},left),
+      el("td",{},tot),el("td",{},used),el("td",{},left),
       el("td",{},ptNextN(m)?el("span",{class:"ptnx",title:ptNext(m).map(x=>(x.d?shortDate(x.d)+" 등록 ":"")+x.n+"회"+(x.t?" ("+x.t+")":"")).join(", ")},"+"+ptNextN(m)+"회 재등록분"):el("span",{class:"tmnone"},"-")),
-      el("td",{},prog),
       el("td",{class:"ptmemocell"},memo,msg),
-      el("td",{},el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(document.activeElement)document.activeElement.blur();pendingRender=false;editing=m.id;render()}},"수정")));
+      el("td",{class:"ptacts"},el("button",{type:"button",class:"btn sm",onclick:()=>{if(document.activeElement)document.activeElement.blur();openReg(m,true)}},"재등록"),
+        el("button",{type:"button",class:"btn sm ghost",onclick:()=>{if(document.activeElement)document.activeElement.blur();pendingRender=false;editing=m.id;render()}},"수정")));
   };
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
   [...by.keys()].sort().forEach(t=>{const ms=by.get(t),held=ms.filter(ptHoldNow);
     tbody.append(el("tr",{class:"ptg"},el("td",{colspan:"7"},el("b",{},t+" 선생님"),el("span",{}," "+ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":"")))),
       ...ms.filter(m=>!ptHoldNow(m)).map(row),...held.map(row))});
-  box.append(el("p",{class:"pthint"},"남은 횟수·총 횟수를 누르고 숫자만 입력하면 바로 저장돼요 (Enter = 저장 후 아래 칸). 메모는 칸을 벗어나면 저장돼요."+(hasMemo?"":" ⚠ "+NEED10)),
+  box.append(el("p",{class:"pthint"},"총 횟수·진행 횟수·남은 횟수를 누르고 숫자만 입력하면 바로 저장돼요 (Enter = 저장 후 아래 칸). 진행 횟수를 고치면 남은 횟수가 자동으로 맞춰져요. 메모는 칸을 벗어나면 저장돼요."+(hasMemo?"":" ⚠ "+NEED10)),
     el("div",{class:"pttwrap"},el("table",{class:"ptt"},el("thead",{},head),tbody)));
   return list.length;
 }
