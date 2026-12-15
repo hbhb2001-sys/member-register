@@ -98,7 +98,7 @@ form{color:#1f1d1a;border-color:#e2d9c6}input{border-color:#e2d9c6}
 </head>
 <body>
 <div class="wrap">
-  <div class="top" style="justify-content:center"><img src="/logo.png" alt=""><h1><b>JSPT</b> 출석 체크</h1></div>
+  <div class="top" style="justify-content:center"><img src="/logo.png" alt=""><h1><b>JSPT</b> <span id="bname"></span>출석 체크</h1></div>
 
   <form id="login" hidden>
     <h2>출석 화면 로그인</h2>
@@ -147,6 +147,9 @@ $("logout").onclick=()=>{if(confirm("출석 화면에서 로그아웃할까요? 
 function show(session){
   $("login").hidden=!!session;$("kiosk").hidden=!session;
   $("who").textContent=session?(session.user.email||"").replace("@"+ID_DOMAIN,"")+" 로그인됨":"";
+  // 어느 지점 출석 화면인지 제목에 표시 (지점 나누기 SQL 실행 전이면 표시 안 함)
+  if(session)sb.from("branch_users").select("branch").maybeSingle().then(({data})=>{if(data&&data.branch)$("bname").textContent=data.branch+"호점 "}).catch(()=>{});
+  else $("bname").textContent="";
 }
 sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>show(s),0));
 sb.auth.getSession().then(({data})=>show(data.session));
