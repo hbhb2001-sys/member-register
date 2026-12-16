@@ -358,6 +358,7 @@ a{color:var(--acc)}
 .card img,.ph{border-radius:12px}.ph{background:linear-gradient(160deg,#f4efe4,#e9e0cd);color:#bca97f}
 .card>.ext{border-top:1px solid #f0eadf}
 .mbox{border-color:var(--acc2);color:var(--acc);background:#fffaf0}
+.trbtn{margin-left:auto;padding:4px 10px;font-size:12px}.ptt tr.ptg td{position:relative}.ptt tr.ptg .trbtn{float:right;margin-top:-3px}
 .tgrp{border-bottom:1px solid var(--acc2)}.tgrp b{color:var(--acc);font-family:var(--serif)}
 .ptrow b{color:var(--acc)}
 /* PT 표 */
@@ -543,6 +544,16 @@ a{color:var(--acc)}
     <div class="ext" style="margin:0">
       <button class="btn" type="button" id="lk-save">저장</button>
       <button class="btn ghost" type="button" id="lk-clear">비우기</button>
+      <button class="btn ghost" value="close" style="margin-left:auto">닫기</button>
+    </div>
+  </form></dialog>
+  <dialog id="trdlg"><form method="dialog" id="trform">
+    <h3 id="trtitle">선생님 변경</h3>
+    <p class="msg" id="trinfo" style="margin:0;color:var(--mute)"></p>
+    <div><label for="trnew">새 담당 선생님</label><input id="trnew" list="trainers" autocomplete="off" placeholder="예: 최현빈"></div>
+    <p class="msg" id="trmsg" style="margin:0"></p>
+    <div class="ext" style="margin:0">
+      <button class="btn" type="button" id="trsave">바꾸기</button>
       <button class="btn ghost" value="close" style="margin-left:auto">닫기</button>
     </div>
   </form></dialog>
@@ -1332,11 +1343,35 @@ function applyTab(){ // 회원 관리: 전체/헬스 · PT 관리: PT 전체/10�
   $("mtitle").textContent=pt?"PT 회원 관리":"등록 회원 현황판";
   if(shownUser)render();
 }
+// ── 선생님 변경: 이름 고치기 / 퇴사한 선생님 회원을 다른 선생님께 넘기기 ──
+const trBtn=t=>t==="담당 없음"||allView()?"":el("button",{type:"button",class:"btn sm ghost trbtn",onclick:()=>openTr(t)},"선생님 변경");
+let trOld=null;
+function openTr(t){
+  trOld=t;const ms=members.filter(m=>m.pt_trainer===t);
+  $("trtitle").textContent=t+" 선생님 변경";
+  $("trinfo").textContent=t+" 선생님 담당 회원 "+ms.length+"명을 아래 선생님께 넘겨요. 이름 오타를 고칠 때도 여기서 바꾸면 돼요.";
+  $("trnew").value="";$("trmsg").textContent="";$("trdlg").showModal();setTimeout(()=>$("trnew").focus(),0);
+}
+async function saveTr(){
+  const nw=$("trnew").value.trim(),msg=$("trmsg"),old=trOld;
+  if(!nw){msg.textContent="새 선생님 이름을 입력해 주세요.";return}
+  if(nw===old){msg.textContent="지금과 같은 이름이에요.";return}
+  const ms=members.filter(m=>m.pt_trainer===old||ptNext(m).some(x=>x.t===old));
+  if(!confirm(old+" 선생님 회원 "+members.filter(m=>m.pt_trainer===old).length+"명을 "+nw+" 선생님께 넘길까요?"))return;
+  $("trsave").disabled=true;msg.textContent="바꾸는 중…";let bad=0;
+  for(const m of ms){const u={};if(m.pt_trainer===old)u.pt_trainer=nw;
+    if(ptNext(m).some(x=>x.t===old))u.pt_next=ptNext(m).map(x=>x.t===old?{...x,t:nw}:x); // 재등록분 담당도 같이
+    const {error}=await sb.from("members").update(u).eq("id",m.id);if(error)bad++}
+  $("trsave").disabled=false;
+  if(bad){msg.textContent=bad+"명은 바꾸지 못했어요. 다시 눌러 주세요.";load();return}
+  if(tfilter===old)tfilter=nw;
+  $("trdlg").close();showListMsg(old+" → "+nw+" 선생님으로 "+ms.length+"명 변경");load();
+}
 function ptGroups(list,box){
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
   [...by.keys()].sort().forEach(t=>{const ms=by.get(t);
     const held=ms.filter(ptHoldNow); // PT 홀딩 중인 회원은 선생님별 목록 맨 아래로
-    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":""))),
+    box.append(el("div",{class:"tgrp"},el("b",{},t+" 선생님"),el("span",{},ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":"")),trBtn(t)),
       ...ms.filter(m=>!ptHoldNow(m)).map(card),...held.map(card))});
 }
 // ── PT 표: 엑셀처럼 남은 횟수·총 횟수·메모를 표에서 바로 고침 (Enter = 저장 후 아래 칸) ──
@@ -1398,7 +1433,7 @@ function ptTable(list,box){
   };
   const by=new Map();list.forEach(m=>{const t=m.pt_trainer||"담당 없음";if(!by.has(t))by.set(t,[]);by.get(t).push(m)});
   [...by.keys()].sort().forEach(t=>{const ms=by.get(t),held=ms.filter(ptHoldNow);
-    tbody.append(el("tr",{class:"ptg"},el("td",{colspan:"7"},el("b",{},t+" 선생님"),el("span",{}," "+ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":"")))),
+    tbody.append(el("tr",{class:"ptg"},el("td",{colspan:"7"},el("b",{},t+" 선생님"),el("span",{}," "+ms.length+"명"+(held.length?" · PT 홀딩 "+held.length+"명":"")),trBtn(t))),
       ...ms.filter(m=>!ptHoldNow(m)).map(row),...held.map(row))});
   box.append(el("p",{class:"pthint"},"총 횟수·진행 횟수·남은 횟수를 누르고 숫자만 입력하면 바로 저장돼요 (Enter = 저장 후 아래 칸). 진행 횟수를 고치면 남은 횟수가 자동으로 맞춰져요. 메모는 칸을 벗어나면 저장돼요."+(hasMemo?"":" ⚠ "+NEED10)),
     el("div",{class:"pttwrap"},el("table",{class:"ptt"},el("thead",{},head),tbody)));
@@ -1573,6 +1608,7 @@ async function lkSave(){
   $("lkdlg").close();load();
 }
 $("lk-save").onclick=lkSave;
+$("trsave").onclick=saveTr;$("trform").addEventListener("submit",e=>{if(e.submitter&&e.submitter.value==="close")return;e.preventDefault();saveTr()});
 $("lkform").addEventListener("submit",e=>{if(e.submitter&&e.submitter.value==="close")return;e.preventDefault();lkSave()});
 $("lk-ext").onclick=async()=>{
   const r=lkByNo(curNo),n=+$("lk-extm").value,a=won($("lk-exta").value),msg=$("lkmsg");
