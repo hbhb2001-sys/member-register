@@ -148,7 +148,9 @@ function show(session){
   $("login").hidden=!!session;$("kiosk").hidden=!session;
   $("who").textContent=session?(session.user.email||"").replace("@"+ID_DOMAIN,"")+" 로그인됨":"";
   // 어느 지점 출석 화면인지 제목에 표시 (지점 나누기 SQL 실행 전이면 표시 안 함)
-  if(session)sb.from("branch_users").select("branch").maybeSingle().then(({data})=>{if(data&&data.branch)$("bname").textContent=data.branch+"호점 "}).catch(()=>{});
+  // 1·2호점은 회원을 같이 쓰지만 태블릿은 따로: checkin1 = 1호점, checkin2 = 2호점
+  const cm=/^checkin(\d)@/.exec((session&&session.user.email)||"");
+  if(session)sb.from("branch_users").select("branch").maybeSingle().then(({data})=>{if(data&&data.branch)$("bname").textContent=(cm&&data.branch===1?cm[1]:data.branch)+"호점 "}).catch(()=>{});
   else $("bname").textContent="";
 }
 sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>show(s),0));
