@@ -14,7 +14,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
+<style data-ver>
 /* ─────────────────────────────────────────────
    JSPT 관리 화면 스타일
    1 토큰 · 2 기본 · 3 버튼/입력 · 4 틀(옆 메뉴) · 5 현황 · 6 목록 도구
@@ -161,7 +161,7 @@ body:has(#loginbox:not([hidden])) .wrap{margin-left:auto}
 .stat{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;padding:16px 14px 16px 16px;border:0;border-left:1px solid var(--line);background:none;color:var(--ink);text-align:left}
 .stat:first-child{border-left:0}
 button.stat{width:100%;cursor:pointer;transition:background .12s}
-button.stat:hover{background:var(--panel)}
+button.stat:hover{background:#f1eee6}
 .stat[aria-pressed=true]{background:var(--panel);box-shadow:inset 0 3px 0 var(--acc2)}.stat[aria-pressed=true] .l{color:var(--ink);font-weight:700}
 button.stat:focus-visible{outline-offset:-3px}
 .stat .ic{display:none}
@@ -352,7 +352,12 @@ body:has(#lkpbar:not([hidden])) .lgrid{--top:402px}
 .lk.soon{background:#ffb648;border-color:#f09a1a;color:#3d2600}.lk.soon .no{color:#6b3a00}.lk.soon .dt{color:#5c3600}
 .lk.over{background:#e5484d;border-color:#d13b40;color:#fff}.lk.over .no,.lk.over .dt{color:#fff}
 .lk.over .dt,.lk.soon .dt{font-weight:500}
-.lk.dim{opacity:.25}
+.lk.dim{opacity:.3;filter:grayscale(1)}
+/* 조건을 고르거나 검색했을 때: 맞는 칸은 굵은 테두리, 나머지는 회색 */
+.lgrid.pick .lk:not(.dim){border:2px solid var(--ink);padding:2px 10px}
+.lgrid.pick .lk.empty:not(.dim){border-color:var(--acc2);background:#f7dd9c}
+.lgrid.pick .lk.empty:not(.dim) .no,.lgrid.pick .lk.empty:not(.dim) .nm{color:var(--ink);font-weight:700}
+.lgrid.pick .lk.empty:not(.dim) .no{font-size:15px}
 
 .lkhint{margin-left:auto}
 #view-lockers{gap:22px}
@@ -450,6 +455,12 @@ dialog{border-radius:6px}
 
 .ssplit{text-wrap:balance}
 
+/* 새 버전 안내 */
+#upd{position:fixed;left:50%;bottom:28px;z-index:90;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);padding:12px 12px 12px 20px;border:1px solid var(--gold);border-radius:4px;background:var(--dark);color:#fff;box-shadow:0 10px 34px rgba(15,13,10,.34)}
+#upd p{margin:0 14px 0 0;font-size:13px;line-height:1.5;color:#d8d2c5}#upd b{display:block;font-size:15px;color:#fff}
+#upd button{min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:4px;background:none;font:inherit;font-size:14px;color:#d8d2c5;white-space:nowrap;cursor:pointer}
+#upd #updgo{background:#e6c67e;color:var(--dark);font-weight:700}
+
 /* 13 ── 화면 크기 */
 /* PC: 내려도 지금 보는 선생님 이름이 위에 붙어 있음 */
 @media(min-width:1180px){
@@ -540,6 +551,7 @@ body:has(#loginbox:not([hidden]))::after{left:0}
   .astats{grid-template-columns:repeat(2,1fr)}.atst:nth-child(3){border-left:0}.atst:nth-child(n+3){border-top:1px solid var(--line)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:759px){#upd{bottom:calc(84px + env(safe-area-inset-bottom));padding:10px 8px 10px 14px;gap:4px}#upd p{margin-right:4px}#upd button{padding:0 12px}}
 </style>
 </head>
 <body>
@@ -743,11 +755,11 @@ body:has(#loginbox:not([hidden]))::after{left:0}
   </form></dialog>
   <p class="foot">© JSPT Personal Training Studio · 회원·락카 관리 시스템</p>
 </div>
-<script>
+<script data-ver>
 // ── 앱(PWA) 설치용 서비스 워커 ──
 if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 </script>
-<script>
+<script data-ver>
 // ── Supabase 연결 정보 (공개 키는 브라우저에 노출되어도 되는 키입니다. secret 키는 절대 넣지 마세요) ──
 const SUPABASE_URL="https://swlxlxgerjryqtipbxaz.supabase.co";
 const SUPABASE_KEY="sb_publishable_w9ogS-aXsXFkqgyYvuhoXQ_vctPBEgQ";
@@ -1725,7 +1737,7 @@ function renderLockers(){
   nos.forEach(n=>{const s=lstate(lkByNo(n));cnt[s]++});
   $("lk-total").textContent=nos.length;$("lk-used").textContent=cnt.used+cnt.soon+cnt.over;$("lk-free").textContent=cnt.free;$("lk-soon").textContent=cnt.soon;$("lk-over").textContent=cnt.over;
   $("lk-month").textContent=fmtWon(payments.filter(p=>p.locker_no!=null&&p.paid_on.startsWith(thisMonth())&&(!SPLITLK()||(p.note||"").startsWith(LB+"호점 "))).reduce((s,p)=>s+p.amount,0));
-  const box=$("lgrid");box.replaceChildren();box.style.gridTemplateColumns="repeat("+lkCols()+",minmax(0,1fr))";box.style.setProperty("--rows",Math.ceil(nos.length/lkCols()));let shown=0;
+  const box=$("lgrid");box.replaceChildren();box.classList.toggle("pick",f!=="all"||!!q);box.style.gridTemplateColumns="repeat("+lkCols()+",minmax(0,1fr))";box.style.setProperty("--rows",Math.ceil(nos.length/lkCols()));let shown=0;
   nos.forEach(n=>{
     const r=lkByNo(n),s=lstate(r);
     // 실제 배치(7×7)를 유지하려고, 조건에 안 맞는 칸은 지우지 않고 흐리게 표시
@@ -1823,6 +1835,26 @@ $("lkadd").onclick=async()=>{
   await load();openLocker(n);
 };
 sb.auth.getSession().then(({data})=>showFor(data.session));
+</script>
+<div id="upd" role="status" hidden><p><b>새 버전이 나왔어요</b>쓰던 내용이 있으면 저장한 뒤 눌러 주세요</p><button type="button" id="updlater">나중에</button><button type="button" id="updgo">새로고침</button></div>
+<script data-ver>
+{
+  // 새 버전 확인: 지금 열린 화면의 코드가 사이트에 올라간 파일과 다르면 새 버전이 나온 것
+  const norm=s=>s.replace(/\r\n?/g,"\n"),mine=[...document.querySelectorAll("[data-ver]")].map(e=>norm(e.textContent));
+  let base=null,last=0,found="";
+  async function check(gap){
+    if(found||Date.now()-last<gap)return;last=Date.now();
+    try{const r=await fetch(location.pathname+"?v="+last,{cache:"no-store"});if(!r.ok)return; // ?v= 를 붙여야 저장본이 아닌 최신 파일을 받음
+      const t=norm(await r.text());if(!t.includes("<style data-ver>"))return;
+      if(base===null)base=t;
+      if(t!==base||!mine.every(x=>t.includes(x)))found=t}catch(e){} // 인터넷이 끊겼으면 다음에 다시 확인
+  }
+  const upd=document.getElementById("upd");let quiet=0;
+  document.getElementById("updgo").onclick=()=>location.reload();
+  document.getElementById("updlater").onclick=()=>{quiet=Date.now()+6e5;upd.hidden=true}; // 10분 뒤에 다시 안내
+  document.addEventListener("click",async e=>{if(upd.contains(e.target))return;await check(6e4);if(found&&Date.now()>quiet)upd.hidden=false},true); // 1분에 한 번까지만 확인
+  check(0);
+}
 </script>
 </body>
 </html>

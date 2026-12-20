@@ -4,101 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1d1a15">
+<meta name="theme-color" content="#0f0d0a">
 <title>JSPT 출석 체크</title>
 <link rel="icon" href="/logo.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<style>
-:root{--bg:#f6f4ef;--ink:#1f1d1a;--mute:#7a7466;--line:#e2d9c6;--acc:#8a6726;--acc2:#c9a24f;--dark:#1d1a15}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<style data-ver>
+/* 회원 관리 화면과 같은 느낌: 검은 판 + 가는 금색 선 + 흰 바탕. 입구에서 쓰므로 글씨는 크게 */
+:root{--bg:#f8f7f4;--ink:#12100c;--mute:#5f5a50;--line:#e6e2d9;--line2:#cbc5b8;--dark:#0f0d0a;--gold:#c9a55c;--acc:#85590a;--acc2:#b9872a;--bad:#c4160e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;user-select:none;-webkit-user-select:none}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-.top img{height:56px}
-.top h1{margin:0;font-size:26px;letter-spacing:-.3px}
-.top h1 b{color:var(--acc)}
-.sub{color:var(--mute);margin:0 0 22px;font-size:17px;text-align:center}
-.wrap{width:min(420px,100%)}
-.digits{display:flex;gap:12px;justify-content:center;margin-bottom:22px}
-.digits span{width:64px;height:76px;border-radius:14px;background:#fff;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;font-variant-numeric:tabular-nums}
-.digits span.on{border-color:var(--acc2)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.pad button{height:78px;border-radius:16px;border:1px solid var(--line);background:#fff;font:inherit;font-size:32px;font-weight:600;color:var(--ink);cursor:pointer;touch-action:manipulation}
-.pad button:active{background:#f1ead9;transform:scale(.97)}
+body{display:grid;grid-template-columns:minmax(300px,38%) 1fr;border:10px solid var(--dark);background:var(--bg);color:var(--ink);font-family:"SUIT Variable",SUIT,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.top{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:20px;border-right:1px solid var(--gold);background:var(--dark);text-align:center}
+.top img{width:min(230px,66%);height:auto}
+.top h1{margin:0;padding:16px 30px;border:3px double var(--gold);font-size:28px;font-weight:600;line-height:1.3;color:var(--gold);word-break:keep-all}
+.top h1 b{display:none}
+.wrap{display:flex;flex-direction:column;justify-content:center;width:100%;max-width:500px;min-width:0;margin:auto;padding:20px}
+.sub{margin:0 0 clamp(14px,3vh,28px);font-size:24px;font-weight:600;letter-spacing:-.02em;text-align:center;word-break:keep-all}
+.digits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:clamp(14px,3vh,28px)}
+.digits span{display:flex;align-items:center;justify-content:center;height:clamp(64px,12vh,96px);border:0;border-bottom:3px solid var(--line2);background:#fff;font-size:48px;font-weight:600;font-variant-numeric:tabular-nums}
+.digits span.on{border-bottom-color:var(--acc2);background:#fffaf0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{height:clamp(58px,11vh,96px);border:1px solid var(--line2);border-radius:4px;background:#fff;font-size:36px;font-weight:500;cursor:pointer;touch-action:manipulation}
+.pad button:active{border-color:var(--dark);background:var(--dark);color:#e6c67e}
 .pad .fn{font-size:18px;color:var(--mute)}
-.res{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(29,26,21,.55)}
-.res[hidden]{display:none}
-.res .box{background:#fff;border-radius:22px;padding:34px 28px;width:min(460px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-.res .ic{font-size:54px;line-height:1;margin-bottom:10px}
-.res h2{margin:0 0 8px;font-size:30px;letter-spacing:-.4px}
-.res p{margin:0;font-size:18px;color:var(--mute);line-height:1.5}
-.res .nt{margin-top:10px;font-size:16px}
-.res .wn{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:19px;font-weight:700}.res .wn.warn{background:#fff1d6;color:#8a4b00}.res .wn.bad{background:#fde4e2;color:#b3261e}
-.res.ok h2{color:#1d7a4c}.res.bad h2{color:#c0392b}
-.picks{display:grid;gap:10px;margin-top:18px}
-.picks button{height:64px;border-radius:14px;border:2px solid var(--line);background:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer}
-.picks button:active{border-color:var(--acc2);background:#fbf6ea}
-.picks .cancel{height:52px;font-size:17px;font-weight:500;color:var(--mute);border-width:1px}
-form{display:grid;gap:10px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
-form h2{margin:0 0 4px;font-size:19px}
-form p{margin:0 0 6px;color:var(--mute);font-size:14px;line-height:1.5}
-input{height:50px;border-radius:12px;border:1px solid var(--line);padding:0 14px;font:inherit;font-size:17px;background:#fbfaf7}
-.btn{height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
-.btn:disabled{opacity:.6}
-.msg{min-height:20px;color:#c0392b;font-size:14px;margin:0}
-.foot{margin-top:26px;font-size:13px;color:#b3ab9b;text-align:center}
-.foot button{background:none;border:0;color:#b3ab9b;font:inherit;text-decoration:underline;cursor:pointer;padding:6px}
-@media(max-height:700px){.top img{height:40px}.digits span{height:62px;font-size:32px}.pad button{height:62px}}
-/* ===== 검정 & 금색 출석 화면 (관리 화면과 같은 느낌, 글씨 크게) ===== */
-:root{--gold:#c9a45c;--gold2:#e8d3a0;--line:#3a3124}
-body{background:radial-gradient(900px 600px at 50% -10%,#2c241a 0,#16130f 60%) fixed,#16130f;color:#f3e9d4}
-.top{flex-direction:column;gap:8px;margin-bottom:10px}.top img{height:92px}
-.top h1{font-size:30px;color:#f3e9d4;letter-spacing:1px;font-weight:700}.top h1 b{color:var(--gold);letter-spacing:3px}
-.sub{color:#cdbf9f;font-size:21px;margin-bottom:26px}
-.wrap{width:min(460px,100%)}
-.digits{gap:14px;margin-bottom:26px}
-.digits span{width:76px;height:90px;border-radius:16px;background:#221d16;border:2px solid var(--line);color:var(--gold2);font-size:46px}
-.digits span.on{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,164,92,.18)}
-.pad{gap:14px}
-.pad button{height:84px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,#26201a,#1d1813);color:#f6ecd6;font-size:36px}
-.pad button:active{background:#3a3022;transform:scale(.97)}
-.pad .fn{font-size:19px;color:#b9a985}
-.foot,.foot button{color:#6f6553}
-#boot{color:#e8a49a}
-/* 결과 화면: 이름 · 남은 기간을 크게 */
-.res{background:rgba(10,8,6,.78);backdrop-filter:blur(3px)}
-.res .box{width:min(640px,100%);border-radius:28px;padding:40px 34px 0;overflow:hidden;position:relative;background:#fff;color:#1f1d1a}
-.res .box::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,#d9b56c,#93702f)}
-.res.bad .box::before{background:linear-gradient(90deg,#e2735f,#b3261e)}
-.res .ic{font-size:64px;margin-bottom:8px}
-.res .nm{font-size:46px;font-weight:800;letter-spacing:-.5px;margin:0;line-height:1.2}.res .nm small{font-size:26px;font-weight:600;color:#7a7466;margin-left:4px}
-.res h2{font-size:30px;margin:6px 0 6px}
-.res p{font-size:20px}
-.res .wk{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:999px;background:#f7f0e0;color:#8a6726;font-size:19px;font-weight:700}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:24px 0 8px}
-.tile{border:2px solid #ece3d0;border-radius:20px;padding:16px 12px 14px;background:#fbf8f1}
-.tile .tl{font-size:19px;font-weight:700;color:#7a7466}
-.tile .tv{font-size:52px;font-weight:800;line-height:1.1;margin-top:4px;color:#8a6726;font-variant-numeric:tabular-nums}.tile .tv small{font-size:22px;font-weight:700;margin-left:3px}
-.tile .ts{font-size:16px;color:#9a917f;margin-top:2px}
-.tile.warn{border-color:#f0c27a;background:#fff6e5}.tile.warn .tv{color:#b86b00}
-.tile.bad{border-color:#f1aaa0;background:#fdeeec}.tile.bad .tv{color:#c0392b;font-size:40px}
-.tile.hold{border-color:#b9c6ea;background:#eef2fc}.tile.hold .tv{color:#2d4d9a;font-size:40px}
-.res .wn2{margin:6px 0 0;font-size:20px;font-weight:700;color:#b3261e}
-.res .bar{height:6px;background:#efe8da;margin:26px -34px 0}.res .bar i{display:block;height:100%;background:#c9a45c;transform-origin:left;animation:shrink linear forwards}
-.res.bad .bar i{background:#d0563f}
+.foot{margin-top:18px;font-size:13px;color:var(--mute);text-align:center}
+.foot button{min-height:40px;padding:6px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 결과 화면: 이름과 남은 기간을 크게 */
+.res{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,13,10,.8)}
+.res .box{width:min(660px,100%);max-height:100%;overflow:auto;padding:38px 34px 0;border-top:6px solid var(--acc2);border-radius:4px;background:#fff;text-align:center}
+.res.bad .box{border-top-color:var(--bad)}
+.res .ic svg{display:block;width:72px;height:72px;margin:0 auto 16px;padding:12px;border:2px solid var(--acc2);border-radius:50%;fill:none;stroke:var(--acc2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.res.bad .ic svg{border-color:var(--bad);stroke:var(--bad)}
+.res .nm{margin:0;font-size:50px;font-weight:700;letter-spacing:-.03em;line-height:1.2;color:var(--ink)}.res .nm small{margin-left:4px;font-size:26px;font-weight:500;color:var(--mute)}
+.res h2{margin:8px 0;font-size:30px;font-weight:700;letter-spacing:-.03em}.res.bad h2{color:var(--bad)}
+.res p{margin:0;font-size:20px;line-height:1.5;color:var(--mute);word-break:keep-all}
+.res .wk{display:block;margin-top:6px;font-size:21px;font-weight:500;color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:26px 0 12px;border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+.tile{padding:16px 10px 14px;box-shadow:-1px -1px 0 var(--line2)}
+.tile .tl{font-size:19px;font-weight:600;color:var(--mute)}
+.tile .tv{margin-top:4px;font-size:54px;font-weight:600;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.tile .tv small{margin-left:3px;font-size:21px;font-weight:500}
+.tile .ts{margin-top:2px;font-size:17px;color:var(--mute)}
+.tile.warn{background:#fff1d3}.tile.warn .tv{color:#a04e00}
+.tile.bad{background:#fde6e3}.tile.bad .tv{color:var(--bad);font-size:42px}
+.tile.hold{background:#f1ede3}.tile.hold .tv{font-size:38px}
+.res .wn2{margin-top:14px;font-size:21px;font-weight:700;color:var(--bad)}
+.res .bar{height:5px;margin:28px -34px 0;background:var(--line)}.res .bar i{display:block;height:100%;background:var(--acc2);transform-origin:left;animation:shrink linear forwards}
+.res.bad .bar i{background:var(--bad)}
 @keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-.res .tap{font-size:15px;color:#a39b8b;margin:10px 0 16px}
-.picks button{height:72px;font-size:28px}
-form{color:#1f1d1a;border-color:#e2d9c6}input{border-color:#e2d9c6}
-@media(max-height:760px){.top img{height:56px}.digits span{height:70px;font-size:38px}.pad button{height:66px;font-size:30px}.res .box{padding-top:28px}.tile .tv{font-size:42px}.res .nm{font-size:38px}}
+.res .tap{margin:12px 0 16px;font-size:16px}
+.picks{display:grid;gap:10px;margin:22px 0 34px}
+.picks button{height:74px;border:1px solid var(--line2);border-radius:4px;background:#fff;font-size:28px;font-weight:600;cursor:pointer}
+.picks button:active{border-color:var(--dark);background:var(--dark);color:#e6c67e}
+.picks .cancel{height:56px;border-color:transparent;font-size:18px;font-weight:500;color:var(--mute)}
+/* 직원 로그인 */
+form{display:grid;gap:12px}
+form h2{margin:0;font-size:26px;font-weight:700;letter-spacing:-.03em}
+form p{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--mute);word-break:keep-all}
+input{width:100%;height:54px;padding:0 16px;border:1px solid var(--line2);border-radius:4px;background:#fff;font-size:17px;user-select:text;-webkit-user-select:text}
+.btn{height:56px;border:0;border-radius:4px;background:var(--dark);color:#e6c67e;font-size:18px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.6}
+.msg{min-height:20px;margin:0;font-size:15px;color:var(--bad)}
+#boot{text-align:center}#boot:empty{display:none}
+/* 세로로 세운 태블릿, 휴대폰: 검은 판이 위로 */
+@media(max-width:899px) and (orientation:portrait),(max-width:700px){
+  body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .top{gap:20px;padding:clamp(16px,3.5vh,44px) 16px;border-right:0;border-bottom:1px solid var(--gold)}
+  .top img{width:auto;height:clamp(84px,14vh,190px)}
+  .wrap{max-width:620px}
+}
+@media(max-width:560px){
+  body{border-width:0}
+  .wrap{padding:14px 16px}.top{flex-direction:row;gap:20px;padding:12px 16px}.top img{height:72px}.top h1{padding:10px 18px;font-size:20px}
+  .sub{font-size:20px}.digits{gap:8px}.digits span{font-size:38px}.pad{gap:8px}.pad button{font-size:30px}.pad .fn{font-size:16px}
+  .res{padding:14px}.res .box{padding:26px 18px 0}.res .bar{margin:22px -18px 0}
+  .res .nm{font-size:40px}.res h2{font-size:25px}.res p,.res .wk,.res .wn2{font-size:18px}.tiles{grid-template-columns:repeat(2,1fr)}.tile:last-child:nth-child(odd){grid-column:1/-1}.tile .tv{font-size:44px}.tile.bad .tv,.tile.hold .tv{font-size:34px}
+}
+@media(max-height:700px){
+  .res .box{padding-top:20px}.res .ic svg{width:52px;height:52px;margin-bottom:8px;padding:8px}.res .nm{font-size:40px}.tiles{margin-top:16px}.tile .tv{font-size:44px}.res .bar{margin-top:18px}
+  .top img{width:min(170px,60%)}.sub{font-size:21px}.digits span{font-size:38px}.pad button{font-size:30px}.foot{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){.pad button{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<div class="top"><img src="/logo.png" alt=""><h1><b>JSPT</b> <span id="bname"></span>출석 체크</h1></div>
 <div class="wrap">
-  <div class="top" style="justify-content:center"><img src="/logo.png" alt=""><h1><b>JSPT</b> <span id="bname"></span>출석 체크</h1></div>
 
   <form id="login" hidden>
     <h2>출석 화면 로그인</h2>
@@ -120,12 +115,12 @@ form{color:#1f1d1a;border-color:#e2d9c6}input{border-color:#e2d9c6}
     </div>
     <div class="foot"><span id="who"></span> · <button type="button" id="logout">로그아웃</button></div>
   </div>
-  <p class="msg" id="boot" style="text-align:center"></p>
+  <p class="msg" id="boot"></p>
 </div>
 
 <div class="res" id="res" hidden><div class="box" id="resbox"></div></div>
 
-<script>
+<script data-ver>
 const SUPABASE_URL="https://swlxlxgerjryqtipbxaz.supabase.co";
 const SUPABASE_KEY="sb_publishable_w9ogS-aXsXFkqgyYvuhoXQ_vctPBEgQ";
 const ID_DOMAIN="jspt.app";
@@ -172,9 +167,11 @@ document.addEventListener("keydown",e=>{
 });
 
 // ── 결과 화면 ──
+const ICON={"✅":"M5 12.5l4.5 4.500L19 7.500","👍":"M5 12.5l4.500 4.500L19 7.500","⏸":"M9 6.500v11M15 6.500v11","⏰":"M12 6.500V12l3.500 2.500","⚠️":"M12 6v7.500M12 17.500v.1","🔒":"M7 11.500h10v6.500H7zM9 11.500V9a3 3 0 0 1 6 0v2.500","❓":"M9 9.500a3 3 0 1 1 4.300 2.700c-.8.4-1.300 1-1.300 1.800M12 17.500v.1"};
+const ico=k=>{const n="http://www.w3.org/2000/svg",s=document.createElementNS(n,"svg"),p=document.createElementNS(n,"path");s.setAttribute("viewBox","0 0 24 24");p.setAttribute("d",ICON[k]);s.append(p);return s}; // 기기마다 다르게 보이는 이모지 대신 선 그림
 function done(){clearTimeout(timer);$("res").hidden=true;code="";busy=false;paint()}
 function result(kind,icon,title,text,ms){
-  const box=$("resbox");box.replaceChildren(el("div",{class:"ic"},icon),el("h2",{},title),el("p",{},text));
+  const box=$("resbox");box.replaceChildren(el("div",{class:"ic"},ico(icon)),el("h2",{},title),el("p",{},text));
   $("res").className="res "+kind;$("res").hidden=false;clearTimeout(timer);timer=setTimeout(done,ms||3500);
   closeBar(ms||3500);
 }
@@ -183,7 +180,7 @@ function closeBar(ms){const b=el("div",{class:"bar"},el("i",{style:"animation-du
 // 회원 출석 결과: 이름 크게 + 헬스 · 락카 · PT 남은 기간 칸
 function showMember(kind,icon,name,head,sub,tiles,ms){
   const box=$("resbox"),warn=tiles.some(t=>t.k==="warn"||t.k==="bad");
-  box.replaceChildren(el("div",{class:"ic"},icon),el("p",{class:"nm"},name,el("small",{},"님")),el("h2",{},head),
+  box.replaceChildren(el("div",{class:"ic"},ico(icon)),el("p",{class:"nm"},name,el("small",{},"님")),el("h2",{},head),
     sub?el("span",{class:"wk"},sub):"",
     tiles.length?el("div",{class:"tiles"},...tiles.map(t=>el("div",{class:"tile "+(t.k||"")},el("div",{class:"tl"},t.l),el("div",{class:"tv"},t.v,t.u?el("small",{},t.u):""),t.s?el("div",{class:"ts"},t.s):""))):"",
     warn?el("p",{class:"wn2"},"재등록은 카운터에서 안내해 드려요"):"");
@@ -220,6 +217,27 @@ async function send(member){
   else result("bad","❓","등록된 번호가 없어요","번호를 다시 확인하거나 카운터에 말씀해 주세요.",4000);
 }
 paint();
+</script>
+<script data-ver>
+{
+  // 새 버전 확인: 지금 열린 화면의 코드가 사이트에 올라간 파일과 다르면 새 버전이 나온 것
+  const norm=s=>s.replace(/\r\n?/g,"\n"),mine=[...document.querySelectorAll("[data-ver]")].map(e=>norm(e.textContent));
+  let base=null,last=0,found="";
+  async function check(gap){
+    if(found||Date.now()-last<gap)return;last=Date.now();
+    try{const r=await fetch(location.pathname+"?v="+last,{cache:"no-store"});if(!r.ok)return; // ?v= 를 붙여야 저장본이 아닌 최신 파일을 받음
+      const t=norm(await r.text());if(!t.includes("<style data-ver>"))return;
+      if(base===null)base=t;
+      if(t!==base||!mine.every(x=>t.includes(x)))found=t}catch(e){} // 인터넷이 끊겼으면 다음에 다시 확인
+  }
+  // 회원들이 쓰는 화면이라 안내 대신, 아무도 안 쓰고 있을 때 저절로 새로고침 (로그인은 유지됨)
+  let touched=0;for(const t of["pointerdown","keydown"])document.addEventListener(t,()=>{touched=Date.now()},true);
+  const idle=()=>!$("kiosk").hidden&&$("res").hidden&&!code&&!busy&&Date.now()-touched>15e3;
+  const sum=t=>{let h=0;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return String(h)};
+  setInterval(async()=>{await check(3e5);if(!found||!idle())return;
+    const k=sum(found);if(sessionStorage.getItem("upd")===k)return;sessionStorage.setItem("upd",k);location.reload()},5e3); // 같은 버전으로는 한 번만 (되풀이 방지)
+  check(0);
+}
 </script>
 </body>
 </html>
